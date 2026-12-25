@@ -7,6 +7,12 @@ BASE="${BASE:-/stockpulse-saas/}"
 SITE_URL="${SITE_URL:-https://AddiX123.github.io/stockpulse-saas}"
 API_BASE="${API_BASE:-https://api.stockpulse.app}"
 BUILD_DIR="${BUILD_DIR:-/tmp/stockpulse-pages-build}"
+TMP_REPO="$(mktemp -d)"
+
+cleanup() {
+  rm -rf "$TMP_REPO" "$BUILD_DIR"
+}
+trap cleanup EXIT
 
 cd "$ROOT"
 
@@ -37,28 +43,17 @@ test -f "$BUILD_DIR/dist/config.js"
 # Keep the tracked SEO files pointed at the production domain.
 git checkout -- web/public/robots.txt web/public/sitemap.xml 2>/dev/null || true
 
-if [ "$(git branch --show-current)" = "gh-pages" ]; then
-  :
-elif git show-ref --verify --quiet refs/heads/gh-pages; then
-  git switch gh-pages
-else
-  git switch --orphan gh-pages
-fi
-
-# Clear both tracked and untracked build output before copying the fresh dist.
-git rm -rf . 2>/dev/null || true
-git clean -fd
+# Publish from a throwaway clone so this script never cleans the working tree
+# or removes untracked local files such as .env.test.
+REMOTE="$(git remote get-url origin)"
+git clone --quiet "$REMOTE" "$TMP_REPO"
+cd "$TMP_REPO"
+git checkout --quiet --orphan pages-deploy
+git rm -rf . >/dev/null 2>&1 || true
 cp -r "$BUILD_DIR/dist/." .
 git add -A
-
-if git diff --cached --quiet; then
-  echo "No Pages build changes to commit."
-else
-  git commit -m "pages: deploy StockPulse frontend"
-fi
-
-git push -f origin gh-pages
-git switch main
+git commit -q -m "pages: deploy StockPulse frontend"
+git push -f origin HEAD:gh-pages
 
 if command -v gh >/dev/null 2>&1; then
   gh api -X PUT "repos/$REPO/pages" \
