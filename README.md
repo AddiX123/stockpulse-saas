@@ -417,6 +417,8 @@ cd web
 npm run build       # generates sitemap.xml/robots.txt, then tsc + vite build
 ```
 
+For tests, copy `server/.env.test.example` to `server/.env.test` and fill in local test secrets; `.env.test` is gitignored.
+
 Expected:
 
 - Backend build exits 0; Vitest reports 30 passing tests.
