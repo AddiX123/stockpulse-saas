@@ -38,7 +38,7 @@ The repository includes a daily maintenance heartbeat. Run:
 ./scripts/daily-commit.sh
 ```
 
-It runs backend tests and the frontend build, then appends a dated entry to `CHANGELOG.md` and commits it. In GitHub Actions, `.github/workflows/daily-commit.yml` runs the checks on a daily schedule and commits the heartbeat with `github-actions[bot]`.
+It runs backend tests and the frontend build, then appends a dated entry to `CHANGELOG.md` and commits it. For hosted automation, a GitHub Actions schedule can run the same checks and commit the heartbeat with `github-actions[bot]`.
 
 The heartbeat records verification status. It is not a substitute for meaningful feature work or a fake commit history.
 
