@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /products
+Disallow: /suppliers
+Disallow: /api
+
+Sitemap: https://stockpulse.app/sitemap.xml

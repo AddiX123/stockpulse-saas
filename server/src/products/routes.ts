@@ -1,6 +1,7 @@
 import { Router } from 'express';
-import { requireAuth, requireManager } from '../auth/middleware.js';
+import { requireAuth, requireOwner } from '../auth/middleware.js';
 import { parseBody } from '../http/validate.js';
+import { listLowStock } from '../dashboard/service.js';
 import { addStockMovement, stockMovementSchema } from '../movements/service.js';
 import {
   createProduct,
@@ -10,9 +11,39 @@ import {
   updateProduct,
   updateProductSchema,
 } from './service.js';
+import { exportProductsCsv, importProductsCsv } from './csv.js';
 
 export const productsRouter = Router();
 productsRouter.use(requireAuth);
+
+productsRouter.get('/low-stock', async (req, res, next) => {
+  try {
+    res.json(await listLowStock(req.user!.org_id));
+  } catch (err) {
+    next(err);
+  }
+});
+
+productsRouter.get('/export.csv', async (req, res, next) => {
+  try {
+    const csv = await exportProductsCsv(req.user!.org_id);
+    res.type('text/csv').send(csv);
+  } catch (err) {
+    next(err);
+  }
+});
+
+productsRouter.post('/import', requireOwner, async (req, res, next) => {
+  try {
+    const csv = req.body;
+    if (typeof csv !== 'string') {
+      throw new Error('Expected a raw CSV body with Content-Type: text/csv');
+    }
+    res.status(201).json(await importProductsCsv(req.user!.org_id, csv));
+  } catch (err) {
+    next(err);
+  }
+});
 
 productsRouter.get('/', async (req, res, next) => {
   try {
@@ -41,7 +72,7 @@ productsRouter.get('/', async (req, res, next) => {
   }
 });
 
-productsRouter.post('/', requireManager, async (req, res, next) => {
+productsRouter.post('/', requireOwner, async (req, res, next) => {
   try {
     const input = parseBody(productInputSchema, req.body);
     res.status(201).json(await createProduct(req.user!.org_id, input));
@@ -58,7 +89,7 @@ productsRouter.get('/:id', async (req, res, next) => {
   }
 });
 
-productsRouter.patch('/:id', requireManager, async (req, res, next) => {
+productsRouter.patch('/:id', requireOwner, async (req, res, next) => {
   try {
     const input = parseBody(updateProductSchema, req.body);
     res.json(await updateProduct(req.user!.org_id, req.params.id, input));
@@ -67,7 +98,7 @@ productsRouter.patch('/:id', requireManager, async (req, res, next) => {
   }
 });
 
-productsRouter.post('/:id/stock-movements', requireManager, async (req, res, next) => {
+productsRouter.post('/:id/stock-movements', requireOwner, async (req, res, next) => {
   try {
     const input = parseBody(stockMovementSchema, req.body);
     const movement = await addStockMovement(

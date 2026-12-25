@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import { config } from '../config.js';
 import { query, transaction } from '../db/pool.js';
@@ -6,7 +7,6 @@ import { HttpError } from '../http/errors.js';
 import { parseBody } from '../http/validate.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { requireAuth, type AuthUser } from './middleware.js';
-import { hashSessionToken, newSessionToken } from './session.js';
 
 export const authRouter = Router();
 
@@ -32,6 +32,18 @@ const cookieOptions = {
   path: '/',
   maxAge: config.sessionTtlDays * 24 * 60 * 60 * 1000,
 };
+
+function signAccessToken(user: AuthUser): string {
+  const secret = config.jwtSecret as string;
+  return jwt.sign(
+    { sub: user.id, org_id: user.org_id, role: user.role },
+    secret,
+    {
+      expiresIn: config.jwtExpiresIn,
+      issuer: 'stockpulse',
+    } as jwt.SignOptions,
+  );
+}
 
 function setSessionCookie(res: import('express').Response, token: string): void {
   res.cookie(config.cookieName, token, cookieOptions);
@@ -76,22 +88,14 @@ authRouter.post('/register', async (req, res, next) => {
         [org.rows[0].id, input.email, input.name, passwordHash],
       );
 
-      const token = newSessionToken();
-      const expiresAt = new Date(Date.now() + config.sessionTtlDays * 24 * 60 * 60 * 1000);
-      await client.query(
-        `insert into sessions (user_id, token_hash, expires_at)
-         values ($1, $2, $3)`,
-        [user.rows[0].id, hashSessionToken(token), expiresAt],
-      );
-
       return {
         user: user.rows[0] as AuthUser,
         organization: org.rows[0] as AuthUser,
-        token,
       };
     });
 
-    setSessionCookie(res, result.token);
+    const token = signAccessToken(result.user);
+    setSessionCookie(res, token);
     res.status(201).json({
       user: publicUser(result.user),
       organization: publicOrganization(result.organization),
@@ -120,50 +124,31 @@ authRouter.post('/login', async (req, res, next) => {
       throw new HttpError(401, 'invalid_credentials', 'Invalid email or password');
     }
 
-    const token = newSessionToken();
-    const expiresAt = new Date(Date.now() + config.sessionTtlDays * 24 * 60 * 60 * 1000);
-    await query(
-      `insert into sessions (user_id, token_hash, expires_at) values ($1, $2, $3)`,
-      [user.id, hashSessionToken(token), expiresAt],
-    );
-
-    const publicUserRow: AuthUser = {
-      id: user.id,
-      org_id: user.org_id,
-      email: user.email,
-      name: user.name,
-      role: user.role,
-      organization_name: user.organization_name,
-      plan_tier: user.plan_tier,
-      subscription_status: user.subscription_status,
-    };
-
+    const token = signAccessToken(user);
     setSessionCookie(res, token);
+
     res.json({
-      user: publicUser(publicUserRow),
-      organization: publicOrganization(publicUserRow),
+      user: publicUser(user),
+      organization: {
+        id: user.org_id,
+        name: user.organization_name,
+        planTier: user.plan_tier,
+        subscriptionStatus: user.subscription_status,
+      },
     });
   } catch (err) {
     next(err);
   }
 });
 
-authRouter.post('/logout', async (req, res, next) => {
-  try {
-    const token = req.cookies?.[config.cookieName] as string | undefined;
-    if (token) {
-      await query('delete from sessions where token_hash = $1', [hashSessionToken(token)]);
-    }
-    res.clearCookie(config.cookieName, {
-      httpOnly: true,
-      secure: config.cookieSecure,
-      sameSite: 'lax',
-      path: '/',
-    });
-    res.status(204).send();
-  } catch (err) {
-    next(err);
-  }
+authRouter.post('/logout', (_req, res) => {
+  res.clearCookie(config.cookieName, {
+    httpOnly: true,
+    secure: config.cookieSecure,
+    sameSite: 'lax',
+    path: '/',
+  });
+  res.status(204).send();
 });
 
 authRouter.get('/me', requireAuth, async (req, res, next) => {
@@ -171,7 +156,12 @@ authRouter.get('/me', requireAuth, async (req, res, next) => {
     const user = req.user as AuthUser;
     res.json({
       user: publicUser(user),
-      organization: publicOrganization(user),
+      organization: {
+        id: user.org_id,
+        name: user.organization_name,
+        planTier: user.plan_tier,
+        subscriptionStatus: user.subscription_status,
+      },
     });
   } catch (err) {
     next(err);

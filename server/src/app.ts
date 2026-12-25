@@ -7,11 +7,18 @@ import { config } from './config.js';
 import { pool } from './db/pool.js';
 import { authRouter } from './auth/routes.js';
 import { productsRouter } from './products/routes.js';
+import { suppliersRouter } from './suppliers/routes.js';
+import { dashboardRouter } from './dashboard/routes.js';
+import { reorderRouter } from './reorder/routes.js';
+import { webhooksRouter } from './webhooks/routes.js';
 import { HttpError } from './http/errors.js';
 
 export const app = express();
 
 app.use(helmet());
+app.use('/api/webhooks/stripe', express.raw({ type: 'application/json', limit: '1mb' }));
+app.use('/api/webhooks/razorpay', express.raw({ type: 'application/json', limit: '1mb' }));
+app.use('/api/products/import', express.text({ type: ['text/csv', 'text/plain'], limit: '2mb' }));
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
 
@@ -33,12 +40,16 @@ const limiter = (max: number) =>
   });
 
 if (config.nodeEnv !== 'test') {
-  app.use('/api/auth', limiter(10));
+  app.use('/api/auth', limiter(100));
   app.use('/api', limiter(config.rateLimitMax));
 }
 
 app.use('/api/auth', authRouter);
 app.use('/api/products', productsRouter);
+app.use('/api/suppliers', suppliersRouter);
+app.use('/api/dashboard', dashboardRouter);
+app.use('/api/reorder', reorderRouter);
+app.use('/api/webhooks', webhooksRouter);
 
 app.get('/health', async (_req, res) => {
   try {

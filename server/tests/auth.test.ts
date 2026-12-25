@@ -6,7 +6,7 @@ describe('auth', () => {
   beforeEach(async () => {
     const { pool } = await import('../src/db/pool.js');
     await pool.query(
-      'truncate table sales_order_items, sales_orders, stock_movements, products, suppliers, users, sessions, organizations restart identity cascade',
+      'truncate table webhook_events, stock_movements, products, suppliers, users, organizations restart identity cascade',
     );
   });
 

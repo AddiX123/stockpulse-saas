@@ -4,7 +4,7 @@ import { pool } from '../src/db/pool.js';
 
 export async function truncateAll() {
   await pool.query(
-    'truncate table sales_order_items, sales_orders, stock_movements, products, suppliers, users, sessions, organizations restart identity cascade',
+    'truncate table webhook_events, stock_movements, products, suppliers, users, organizations restart identity cascade',
   );
 }
 
