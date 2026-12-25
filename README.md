@@ -320,6 +320,24 @@ Back up the `pgdata` volume and the `certbot-conf` volume, or use the logical du
 
 ---
 
+## GitHub Pages (static frontend preview)
+
+Pages can publish the built SPA to `https://AddiX123.github.io/stockpulse-saas/` from a `gh-pages` branch. The build sets the Vite base, copies `index.html` to `404.html` for client-side routes, and includes a runtime `config.js` plus `.nojekyll`.
+
+Pages is a **static frontend preview**; it cannot run the API, PostgreSQL, webhooks, or background jobs. Use the VPS deployment for the full application, or host the API elsewhere and point the frontend at it.
+
+Build and deploy with:
+
+```bash
+./scripts/deploy-pages.sh
+```
+
+The script builds with `VITE_BASE=/stockpulse-saas/`, sets the Pages `SITE_URL`, writes `404.html`, copies `config.js`/`.nojekyll`, force-pushes the `gh-pages` branch, and enables Pages from `gh-pages:/` when `gh` is available. Override the API URL with `API_BASE=https://api.example.com` before deploying.
+
+To point the frontend at a separate API without rebuilding, edit `web/public/config.js` (`apiBase`) and redeploy, or build with `VITE_API_BASE`. For full authentication from Pages, the API must allow the Pages origin and use cross-site cookies (`SameSite=None; Secure`); the current VPS deployment is same-origin and is the simplest full-stack path.
+
+---
+
 ## Release
 
 The latest release is [v1.0.0](https://github.com/AddiX123/stockpulse-saas/releases/latest). It includes source archives, built frontend/server bundles, and checksums.

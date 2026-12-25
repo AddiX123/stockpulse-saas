@@ -14,7 +14,11 @@ import type {
   SupplierPatch,
 } from './types';
 
-const API_BASE = import.meta.env.VITE_API_BASE ?? '/api';
+const runtimeConfig = (
+  window as Window & { __STOCKPULSE_CONFIG__?: { apiBase?: string } }
+).__STOCKPULSE_CONFIG__;
+const API_BASE =
+  runtimeConfig?.apiBase || import.meta.env.VITE_API_BASE || '/api';
 
 export class ApiError extends Error {
   status: number;
