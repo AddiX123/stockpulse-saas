@@ -26,3 +26,5 @@ Keep a Changelog, and this project uses semantic versioning.
 ## Daily activity
 
 - 2026-12-25 — initial public release; backend build and 30/30 tests pass; frontend build passes.
+
+- 2026-12-25 — automated check passed (commit 87078b1).
