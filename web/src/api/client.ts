@@ -35,18 +35,38 @@ export class ApiError extends Error {
 
 type Options = RequestInit & { json?: unknown };
 
+const API_TIMEOUT_MS = 10_000;
+
 async function apiFetch<T>(path: string, options: Options = {}): Promise<T> {
   const headers = new Headers(options.headers);
   if (options.json !== undefined) {
     headers.set('Content-Type', 'application/json');
   }
 
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers,
-    body: options.json === undefined ? options.body : JSON.stringify(options.json),
-    credentials: 'include',
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers,
+      body: options.json === undefined ? options.body : JSON.stringify(options.json),
+      credentials: 'include',
+      signal: controller.signal,
+    });
+  } catch (error) {
+    if ((error as Error)?.name === 'AbortError') {
+      throw new ApiError(
+        0,
+        'api_timeout',
+        'The API did not respond in time. Check the API URL and network connection.',
+      );
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
 
   if (response.status === 204) return undefined as T;
 

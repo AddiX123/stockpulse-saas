@@ -8,6 +8,7 @@ Keep a Changelog, and this project uses semantic versioning.
 ### Added
 
 - GitHub Pages static frontend deployment with base-path builds, SPA `404.html` fallback, runtime API config, and a repeatable `scripts/deploy-pages.sh`.
+- A 10-second API timeout so a missing or unreachable API fails fast instead of leaving auth screens loading indefinitely.
 
 ## [1.0.0] - 2026-12-25
 

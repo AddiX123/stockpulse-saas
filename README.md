@@ -19,7 +19,7 @@ StockPulse gives retailers, e-commerce sellers, wholesalers, and manufacturers o
 
 StockPulse is a public, production-oriented source release for a B2B inventory SaaS. It combines a PostgreSQL-backed stock ledger with a React dashboard, role-based access, CSV workflows, and payment-provider webhook handling. The application is designed around organization-level isolation so one customer's products, suppliers, and movements are never exposed to another.
 
-The repository includes the application, schema, seed data, Docker deployment assets, an Ubuntu VPS deployment script, CI, and a 1.0.0 release. It is built to be operated, not just demonstrated: stock changes are transactional, cross-tenant lookups return 404, and secrets are expected to live outside the repository.
+The repository includes the application, schema, seed data, Docker deployment assets, an Ubuntu VPS deployment script, CI workflow configuration, and a 1.0.0 release. It is built to be operated, not just demonstrated: stock changes are transactional, cross-tenant lookups return 404, and secrets are expected to live outside the repository.
 
 **Who it is for**
 
@@ -76,7 +76,7 @@ The public landing page positions StockPulse for product companies and links to 
 - **API:** Node.js 22+, Express 4, PostgreSQL 16, `pg`, Zod, Argon2, JWT.
 - **Web:** React 18, Vite, TypeScript, Tailwind CSS, Recharts, React Router.
 - **Data:** PostgreSQL 16 with a persistent volume, migrations, and seed data.
-- **Delivery:** Docker multi-stage builds, Nginx reverse proxy, Certbot/Let's Encrypt, GitHub Actions.
+- **Delivery:** Docker multi-stage builds, Nginx reverse proxy, Certbot/Let's Encrypt, and CI configuration.
 - **Interface language:** English. Locale packs and translated UI copy are a roadmap item; the repository's language view is dominated by TypeScript.
 
 ---
@@ -347,7 +347,7 @@ The latest release is [v1.0.0](https://github.com/AddiX123/stockpulse-saas/relea
 - **Server bundle:** compiled TypeScript API and runtime metadata.
 - **Checks:** backend build, 30/30 tests, and frontend production build.
 
-Container images are built by Docker/CI on a Docker-enabled host or in GitHub Actions; this source release does not claim prebuilt registry images.
+Container images are built by Docker/CI on a Docker-enabled host, or by GitHub Actions when the workflow is enabled; this source release does not claim prebuilt registry images.
 
 ---
 
@@ -434,6 +434,13 @@ Expected:
 7. `/pricing` → Free/Pro/Enterprise with monthly/annual toggle.
 8. `/` → JSON-LD `SoftwareApplication` present; `/sitemap.xml` and `/robots.txt` return 200.
 
+### GitHub Pages checks
+
+- `https://AddiX123.github.io/stockpulse-saas/` returns 200 with the app shell.
+- The built JS/CSS assets and `config.js` return 200 under `/stockpulse-saas/`.
+- `/dashboard` and `/pricing` return the SPA shell; GitHub Pages reports HTTP 404 for the path but serves `404.html`, so the client router renders.
+- The Pages build uses the `/stockpulse-saas/` base and a 10-second API timeout. Without a hosted API, auth requests fail fast instead of leaving the dashboard in a permanent loading state.
+
 ---
 
 ## Security and operational notes
@@ -459,4 +466,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, checks, commit style, an
 - Dedicated sales/purchase-order CRUD, fulfillment workflows, and accounting integrations are phase 2; stock movements carry order reference types and the ledger is the source of truth.
 - Hard plan-limit metering, SSO, invites/roles beyond owner/staff, audit-log UI, native mobile apps, and UI localization are roadmap items.
 - The 1.0.0 release is a source/build release. Docker images and a live VPS deployment are built/operated by the deployment environment or CI; this repository does not claim a running public endpoint.
-- Docker was not executed in this workspace; CI builds the images on GitHub Actions. Production Compose and Certbot are prepared for an Ubuntu VPS.
+- GitHub Pages is static only. It hosts the SPA, not the API, PostgreSQL, webhooks, or background jobs; use the VPS deployment for the full application.
+- Docker was not executed in this workspace; CI builds images on GitHub Actions when the workflow is enabled. Production Compose and Certbot are prepared for an Ubuntu VPS.
