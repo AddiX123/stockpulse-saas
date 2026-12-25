@@ -9,9 +9,11 @@ API_BASE="${API_BASE:-https://api.stockpulse.app}"
 BUILD_DIR="${BUILD_DIR:-/tmp/stockpulse-pages-build}"
 TMP_PARENT="$(mktemp -d)"
 TMP_WORKTREE="$TMP_PARENT/repo"
+BRANCH="pages-deploy-$$"
 
 cleanup() {
   git -C "$ROOT" worktree remove --force "$TMP_WORKTREE" 2>/dev/null || true
+  git -C "$ROOT" branch -D "$BRANCH" 2>/dev/null || true
   rm -rf "$TMP_PARENT" "$BUILD_DIR"
 }
 trap cleanup EXIT
@@ -49,7 +51,7 @@ git checkout -- web/public/robots.txt web/public/sitemap.xml 2>/dev/null || true
 # or removes untracked local files such as .env.test.
 git worktree add --detach "$TMP_WORKTREE" HEAD
 cd "$TMP_WORKTREE"
-git checkout --quiet --orphan pages-deploy
+git checkout --quiet --orphan "$BRANCH"
 git rm -rf . >/dev/null 2>&1 || true
 cp -r "$BUILD_DIR/dist/." .
 git add -A
