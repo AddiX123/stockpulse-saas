@@ -438,7 +438,7 @@ Expected:
 
 - `https://AddiX123.github.io/stockpulse-saas/` returns 200 with the app shell.
 - The built JS/CSS assets and `config.js` return 200 under `/stockpulse-saas/`.
-- `/dashboard` and `/pricing` return the SPA shell; GitHub Pages reports HTTP 404 for the path but serves `404.html`, so the client router renders.
+- `/dashboard` and `/pricing` return the SPA shell; GitHub Pages reports HTTP 404 for the path but serves `404.html`, so the client router renders. Without a hosted API, `/dashboard` redirects to `/login` after the 10-second timeout.
 - The Pages build uses the `/stockpulse-saas/` base and a 10-second API timeout. Without a hosted API, auth requests fail fast instead of leaving the dashboard in a permanent loading state.
 
 ---
