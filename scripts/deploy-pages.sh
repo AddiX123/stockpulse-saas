@@ -37,13 +37,17 @@ test -f "$BUILD_DIR/dist/config.js"
 # Keep the tracked SEO files pointed at the production domain.
 git checkout -- web/public/robots.txt web/public/sitemap.xml 2>/dev/null || true
 
-if git show-ref --verify --quiet refs/heads/gh-pages; then
+if [ "$(git branch --show-current)" = "gh-pages" ]; then
+  :
+elif git show-ref --verify --quiet refs/heads/gh-pages; then
   git switch gh-pages
 else
   git switch --orphan gh-pages
 fi
 
-git rm -rf .
+# Clear both tracked and untracked build output before copying the fresh dist.
+git rm -rf . 2>/dev/null || true
+git clean -fd
 cp -r "$BUILD_DIR/dist/." .
 git add -A
 
