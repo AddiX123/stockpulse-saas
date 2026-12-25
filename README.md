@@ -1,44 +1,83 @@
 # StockPulse
 
-A multi-tenant B2B inventory, supplier, and stock-movement management SaaS for product companies. StockPulse gives a small team a trusted stock ledger, low-stock alerts, supplier records, CSV-safe catalog imports/exports, and a clean dashboard — with strict organization isolation and role-based access.
+**Multi-tenant B2B inventory, supplier, and stock-movement management for product companies.**
 
-**Stack:** TypeScript, Express, PostgreSQL, React, Vite, Tailwind CSS, Recharts, Docker Compose, Nginx, Certbot, GitHub Actions.
+StockPulse gives retailers, e-commerce sellers, wholesalers, and manufacturers one calm workspace for live stock, supplier lead times, low-stock alerts, and a trustworthy movement ledger — without turning inventory into a spreadsheet.
 
----
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/AddiX123/stockpulse-saas.svg?style=flat-square)](https://github.com/AddiX123/stockpulse-saas/releases/latest)
+[![Language](https://img.shields.io/badge/language-TypeScript-blue.svg)](https://www.typescriptlang.org/)
+[![Daily activity](https://img.shields.io/badge/daily-activity-automated-blue.svg)](#daily-activity)
 
-## Status
+![StockPulse dashboard](docs/screenshot-dashboard.png)
 
-Implemented and verified locally against a real PostgreSQL instance:
-
-- PostgreSQL schema with strict `org_id` tenancy, signed stock movements, denormalized `current_stock`, and composite foreign keys.
-- Express + TypeScript API with Argon2id passwords, JWT bearer auth, httpOnly cookie sessions, Owner/Staff RBAC, tenant-scoped 404s, rate limiting, and Zod validation.
-- Products and suppliers CRUD, search/filter/pagination, atomic stock adjustments with no-negative-stock enforcement, low-stock endpoints, dashboard KPIs/14-day trend, and rule-based reorder suggestions.
-- CSV bulk import/export with idempotent supplier upserts and created/updated/skipped summaries.
-- Stripe and Razorpay webhook endpoints with HMAC verification and idempotent event storage.
-- React + Vite + Tailwind frontend: SEO landing with JSON-LD, pricing, login/signup, dashboard with KPIs/chart/low-stock badges/quick stock modal, products with CSV import/export, and suppliers.
-- Seed data for two demo companies, eight suppliers, and 20 SKUs.
-- Multi-stage Dockerfiles, local Docker Compose, production Compose + Nginx + Certbot deployment script, and GitHub Actions CI.
-
-**Verification evidence**
-
-- Backend build: `tsc -p tsconfig.json` exits 0.
-- Backend tests: 30/30 pass across auth, RBAC, products, stock movements, suppliers, CSV, dashboard, reorder, webhooks, and the optional AI explainer.
-- Frontend production build: `tsc --noEmit && vite build` exits 0.
-- Browser E2E: signup creates an organization and dashboard; adding a SKU appears in the catalog and low-stock alerts; `Stock in` updates stock/inventory value and clears the low-stock badge; demo owner login shows seeded data; staff login sees a read-only banner and no add controls.
-- Docker images/Compose were not built in this workspace because Docker is unavailable here. The Dockerfiles, Compose files, Nginx configs, deployment script, and CI job are included for validation in Docker-enabled environments and GitHub Actions.
+*Northwind Retail demo workspace: KPIs, a 14-day movement trend, low-stock alerts, and recent catalog actions.*
 
 ---
 
-## Demo accounts
+## About
 
-Seeded in the `stockpulse` database after `npm run db:seed`:
+StockPulse is a public, production-oriented source release for a B2B inventory SaaS. It combines a PostgreSQL-backed stock ledger with a React dashboard, role-based access, CSV workflows, and payment-provider webhook handling. The application is designed around organization-level isolation so one customer's products, suppliers, and movements are never exposed to another.
 
-| Role | Email | Password |
-|---|---|---|
-| Owner | `owner@northwind.test` | `StockPulse123!` |
-| Staff | `staff@northwind.test` | `StockPulse123!` |
+The repository includes the application, schema, seed data, Docker deployment assets, an Ubuntu VPS deployment script, CI, and a 1.0.0 release. It is built to be operated, not just demonstrated: stock changes are transactional, cross-tenant lookups return 404, and secrets are expected to live outside the repository.
 
-Northwind Retail is on the **Pro** plan. Acme Wholesale is the second demo organization. These credentials are for seeded demo data only; change them before exposing a real production instance.
+**Who it is for**
+
+- Retailers and e-commerce teams managing SKUs, suppliers, and incoming/outgoing stock.
+- Wholesalers and manufacturers that need a clear receipt, adjustment, and fulfillment ledger.
+- Small teams that want a modern UI without building a custom inventory backend.
+
+**What makes it different**
+
+- A signed movement ledger with denormalized stock and no-negative-stock enforcement.
+- Strict `org_id` tenancy on tenant tables, with composite foreign keys and tenant-scoped queries.
+- Low-stock alerts and rule-based reorder suggestions, not just a CRUD table.
+- CSV import/export with idempotent supplier upserts and summaries.
+- Stripe/Razorpay webhook verification and idempotent event storage.
+- Docker Compose, Nginx, Certbot, and a deployment script for an Ubuntu VPS.
+
+---
+
+## Screenshots
+
+### Dashboard
+
+![StockPulse dashboard](docs/screenshot-dashboard.png)
+
+The dashboard shows active SKUs, low-stock count, inventory value, today's movements, a 14-day trend, low-stock items with reorder suggestions, and recent catalog actions.
+
+### Landing page
+
+![StockPulse landing page](docs/screenshot-landing.png)
+
+The public landing page positions StockPulse for product companies and links to signup, sign in, and pricing.
+
+---
+
+## Features
+
+| Area | What you get |
+|---|---|
+| Tenancy | Organization-scoped products, suppliers, users, and movements; cross-tenant access returns 404. |
+| Auth | Argon2id password hashing, JWT bearer tokens, httpOnly cookie sessions, and Owner/Staff roles. |
+| Catalog | Products with SKU, name, category, supplier, cost/price, reorder point, and stock. |
+| Stock | Atomic stock-in/stock-out/adjustment movements, no-negative-stock enforcement, and a movement ledger. |
+| Alerts | Low-stock filtering, dashboard alerts, and reorder suggestions with estimated order quantities. |
+| Import/export | CSV product/supplier import with validation and summaries; CSV export for catalog and supplier data. |
+| Billing | Stripe and Razorpay webhook endpoints with signature verification and idempotent event storage. |
+| UI | Responsive React dashboard, KPI cards, charts, low-stock badges, quick stock modal, products, suppliers, pricing, and SEO pages. |
+| Operations | Docker Compose, production Compose, Nginx reverse proxy, Certbot TLS, and a deploy/renew script. |
+
+---
+
+## Tech stack and language
+
+- **Primary language:** TypeScript for the API and React frontend.
+- **API:** Node.js 22+, Express 4, PostgreSQL 16, `pg`, Zod, Argon2, JWT.
+- **Web:** React 18, Vite, TypeScript, Tailwind CSS, Recharts, React Router.
+- **Data:** PostgreSQL 16 with a persistent volume, migrations, and seed data.
+- **Delivery:** Docker multi-stage builds, Nginx reverse proxy, Certbot/Let's Encrypt, GitHub Actions.
+- **Interface language:** English. Locale packs and translated UI copy are a roadmap item; the repository's language view is dominated by TypeScript.
 
 ---
 
@@ -92,28 +131,16 @@ flowchart LR
 
 ---
 
-## Repository layout
+## Demo accounts
 
-```
-PRD.md                     product requirements and acceptance criteria
-schema.sql                 standalone transactional PostgreSQL schema
-docker-compose.yml         local Docker Compose (Postgres, backend, frontend, edge Nginx on :8080)
-docker-compose.prod.yml    production Compose (HTTPS ports, Certbot profile, persistent volumes)
-deploy.sh                  production deploy/renew helper (Docker Compose + Nginx + Certbot)
-nginx/nginx.conf           local edge proxy config
-nginx/conf.d/default.conf  initial HTTP production config (ACME + proxy)
-nginx/ssl.conf.template    generated HTTPS config (substituted by deploy.sh)
-server/
-  Dockerfile               multi-stage API build
-  db/migrations/001_init.sql
-  src/                     config, auth, products, suppliers, movements, dashboard, reorder, webhooks, seed/migrate
-  tests/                   30 Vitest tests
-web/
-  Dockerfile               multi-stage React/Nginx build
-  nginx.conf               static SPA and asset caching
-  src/                     pages, components, API client, auth
-.github/workflows/ci.yml   build, test, docker build
-```
+Seeded in the `stockpulse` database after `npm run db:seed`:
+
+| Role | Email | Password |
+|---|---|---|
+| Owner | `owner@northwind.test` | `StockPulse123!` |
+| Staff | `staff@northwind.test` | `StockPulse123!` |
+
+Northwind Retail is on the **Pro** plan. Acme Wholesale is the second demo organization. These credentials are for seeded demo data only; change them before exposing a real production instance.
 
 ---
 
@@ -293,6 +320,72 @@ Back up the `pgdata` volume and the `certbot-conf` volume, or use the logical du
 
 ---
 
+## Release
+
+The latest release is [v1.0.0](https://github.com/AddiX123/stockpulse-saas/releases/latest). It includes source archives, built frontend/server bundles, and checksums.
+
+- **Source:** tagged repository archive with the application, schema, seed data, and deployment files.
+- **Web bundle:** production React build output.
+- **Server bundle:** compiled TypeScript API and runtime metadata.
+- **Checks:** backend build, 30/30 tests, and frontend production build.
+
+Container images are built by Docker/CI on a Docker-enabled host or in GitHub Actions; this source release does not claim prebuilt registry images.
+
+---
+
+## Daily activity
+
+`scripts/daily-commit.sh` records a dated verification heartbeat in `CHANGELOG.md`. It runs the backend test suite and frontend production build, then commits only when today's entry is new.
+
+```bash
+./scripts/daily-commit.sh
+```
+
+For a server cron job:
+
+```cron
+0 9 * * * cd /opt/stockpulse-saas && ./scripts/daily-commit.sh >> /var/log/stockpulse-daily.log 2>&1
+```
+
+The heartbeat records verification status; it is not a substitute for meaningful feature work or a fake commit history. A GitHub Actions schedule can run the same checks and commit with `github-actions[bot]`.
+
+---
+
+## Collaborators
+
+| Role | Name | GitHub |
+|---|---|---|
+| Maintainer | AddiX123 | [@AddiX123](https://github.com/AddiX123) |
+| Contributors | See GitHub Insights → Contributors | — |
+
+GitHub collaboration requires an invitation. Open a pull request to propose changes; the maintainer can grant access and add you to this table with your role. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and review expectations.
+
+---
+
+## API map
+
+Base: `/api`.
+
+| Area | Endpoints |
+|---|---|
+| Auth | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` |
+| Products | `GET /products`, `POST /products`, `GET /products/:id`, `PATCH /products/:id`, `DELETE /products/:id`, `GET /products/low-stock`, `GET /products/export.csv`, `POST /products/import` |
+| Suppliers | `GET /suppliers`, `POST /suppliers`, `GET /suppliers/:id`, `PATCH /suppliers/:id`, `DELETE /suppliers/:id` |
+| Stock | `POST /products/:id/movements` |
+| Dashboard | `GET /dashboard/summary`, `GET /dashboard/trend`, `GET /dashboard/low-stock` |
+| Reorder | `GET /reorder` |
+| Webhooks | `POST /webhooks/stripe`, `POST /webhooks/razorpay` |
+| Health | `GET /health` |
+
+All mutations require a valid JWT/cookie. `owner` can import CSVs and manage catalog/suppliers; `staff` can view and record stock movements. Money is returned as strings (`"10.00"`), quantities are integers, and stock movements use signed quantities (`IN` positive, `OUT` negative, `ADJUSTMENT` signed). Cross-tenant access returns 404.
+
+Webhook headers:
+
+- Stripe: `stripe-signature` (`t=...,v1=...`), raw body required.
+- Razorpay: `X-Razorpay-Signature`, HMAC-SHA256 over the raw body.
+
+---
+
 ## Verify
 
 ```bash
@@ -325,43 +418,6 @@ Expected:
 
 ---
 
-## API map
-
-Base: `/api`.
-
-| Area | Endpoints |
-|---|---|
-| Auth | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` |
-| Products | `GET /products`, `POST /products`, `GET /products/:id`, `PATCH /products/:id`, `DELETE /products/:id`, `GET /products/low-stock`, `GET /products/export.csv`, `POST /products/import` |
-| Suppliers | `GET /suppliers`, `POST /suppliers`, `GET /suppliers/:id`, `PATCH /suppliers/:id`, `DELETE /suppliers/:id` |
-| Stock | `POST /products/:id/movements` |
-| Dashboard | `GET /dashboard/summary`, `GET /dashboard/trend`, `GET /dashboard/low-stock` |
-| Reorder | `GET /reorder` |
-| Webhooks | `POST /webhooks/stripe`, `POST /webhooks/razorpay` |
-| Health | `GET /health` |
-
-All mutations require a valid JWT/cookie. `owner` can import CSVs and manage catalog/suppliers; `staff` can view and record stock movements. Money is returned as strings (`"10.00"`), quantities are integers, and stock movements use signed quantities (`IN` positive, `OUT` negative, `ADJUSTMENT` signed). Cross-tenant access returns 404.
-
-Webhook headers:
-
-- Stripe: `stripe-signature` (`t=...,v1=...`), raw body required.
-- Razorpay: `X-Razorpay-Signature`, HMAC-SHA256 over the raw body.
-
----
-
-## CI
-
-`.github/workflows/ci.yml` runs on push to `main`, pull requests, and manual dispatch:
-
-1. Starts a PostgreSQL 16 service.
-2. Installs and builds the server, runs all 30 backend tests.
-3. Installs and builds the web app (including generated sitemap/robots).
-4. Builds both Docker images with `docker compose build`.
-
-Secrets used in CI are dummy CI values; production secrets belong in GitHub Environments/Secrets and the deployment environment.
-
----
-
 ## Security and operational notes
 
 - Never commit `.env`, real JWT secrets, database passwords, or webhook secrets. `.gitignore` excludes `.env` and local env files.
@@ -370,11 +426,19 @@ Secrets used in CI are dummy CI values; production secrets belong in GitHub Envi
 - The demo seed includes demo credentials and sample data; do not use the seed credentials in production.
 - The API validates and rate-limits requests, but deploy behind a normal VPS firewall and keep OS/Docker images patched.
 - Plan limits are documented; enforcement is a hardening item. Webhooks are verified with signed test payloads, not live payment accounts.
+- See [SECURITY.md](SECURITY.md) for vulnerability reporting.
+
+---
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, checks, commit style, and pull-request expectations. Small, focused PRs are preferred. Keep tenant isolation and stock-integrity tests passing.
 
 ---
 
 ## Limitations and next steps
 
 - Dedicated sales/purchase-order CRUD, fulfillment workflows, and accounting integrations are phase 2; stock movements carry order reference types and the ledger is the source of truth.
-- Hard plan-limit metering, SSO, invites/roles beyond owner/staff, audit-log UI, and native mobile apps are roadmap items.
-- Docker was not executed in this environment; CI builds the images on GitHub Actions. Production Compose and Certbot are prepared for an Ubuntu VPS.
+- Hard plan-limit metering, SSO, invites/roles beyond owner/staff, audit-log UI, native mobile apps, and UI localization are roadmap items.
+- The 1.0.0 release is a source/build release. Docker images and a live VPS deployment are built/operated by the deployment environment or CI; this repository does not claim a running public endpoint.
+- Docker was not executed in this workspace; CI builds the images on GitHub Actions. Production Compose and Certbot are prepared for an Ubuntu VPS.
