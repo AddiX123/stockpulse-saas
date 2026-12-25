@@ -45,8 +45,7 @@ git checkout -- web/public/robots.txt web/public/sitemap.xml 2>/dev/null || true
 
 # Publish from a throwaway clone so this script never cleans the working tree
 # or removes untracked local files such as .env.test.
-REMOTE="$(git remote get-url origin)"
-git clone --quiet "$REMOTE" "$TMP_REPO"
+gh repo clone "$REPO" "$TMP_REPO" >/dev/null
 cd "$TMP_REPO"
 git checkout --quiet --orphan pages-deploy
 git rm -rf . >/dev/null 2>&1 || true
