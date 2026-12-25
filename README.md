@@ -2,7 +2,7 @@
 
 A multi-tenant B2B inventory, supplier, and stock-movement management SaaS for product companies. StockPulse gives a small team a trusted stock ledger, low-stock alerts, supplier records, CSV-safe catalog imports/exports, and a clean dashboard — with strict organization isolation and role-based access.
 
-**Stack:** TypeScript, Express, PostgreSQL, React, Vite, Tailwind CSS, Recharts, Docker Compose, Nginx, GitHub Actions.
+**Stack:** TypeScript, Express, PostgreSQL, React, Vite, Tailwind CSS, Recharts, Docker Compose, Nginx, Certbot, GitHub Actions.
 
 ---
 
@@ -12,12 +12,12 @@ Implemented and verified locally against a real PostgreSQL instance:
 
 - PostgreSQL schema with strict `org_id` tenancy, signed stock movements, denormalized `current_stock`, and composite foreign keys.
 - Express + TypeScript API with Argon2id passwords, JWT bearer auth, httpOnly cookie sessions, Owner/Staff RBAC, tenant-scoped 404s, rate limiting, and Zod validation.
-- Products and suppliers CRUD, search/filter/pagination, atomic stock adjustments with no-negative-stock enforcement, low-stock endpoints, dashboard KPIs/14-day trend, rule-based reorder suggestions.
+- Products and suppliers CRUD, search/filter/pagination, atomic stock adjustments with no-negative-stock enforcement, low-stock endpoints, dashboard KPIs/14-day trend, and rule-based reorder suggestions.
 - CSV bulk import/export with idempotent supplier upserts and created/updated/skipped summaries.
 - Stripe and Razorpay webhook endpoints with HMAC verification and idempotent event storage.
-- React + Vite + Tailwind frontend: SEO landing with JSON-LD, pricing, login/signup, dashboard with KPIs/chart/low-stock badges/quick stock modal, products with CSV import/export, suppliers.
+- React + Vite + Tailwind frontend: SEO landing with JSON-LD, pricing, login/signup, dashboard with KPIs/chart/low-stock badges/quick stock modal, products with CSV import/export, and suppliers.
 - Seed data for two demo companies, eight suppliers, and 20 SKUs.
-- Multi-stage Dockerfiles, docker-compose (Postgres, backend, frontend, Nginx), Nginx configs, and GitHub Actions CI.
+- Multi-stage Dockerfiles, local Docker Compose, production Compose + Nginx + Certbot deployment script, and GitHub Actions CI.
 
 **Verification evidence**
 
@@ -25,7 +25,7 @@ Implemented and verified locally against a real PostgreSQL instance:
 - Backend tests: 30/30 pass across auth, RBAC, products, stock movements, suppliers, CSV, dashboard, reorder, webhooks, and the optional AI explainer.
 - Frontend production build: `tsc --noEmit && vite build` exits 0.
 - Browser E2E: signup creates an organization and dashboard; adding a SKU appears in the catalog and low-stock alerts; `Stock in` updates stock/inventory value and clears the low-stock badge; demo owner login shows seeded data; staff login sees a read-only banner and no add controls.
-- Docker images/Compose were not built in this environment because Docker is not installed. The Dockerfiles, compose file, Nginx configs, and CI job are included for validation in Docker-enabled environments and GitHub Actions.
+- Docker images/Compose were not built in this workspace because Docker is unavailable here. The Dockerfiles, Compose files, Nginx configs, deployment script, and CI job are included for validation in Docker-enabled environments and GitHub Actions.
 
 ---
 
@@ -38,29 +38,82 @@ Seeded in the `stockpulse` database after `npm run db:seed`:
 | Owner | `owner@northwind.test` | `StockPulse123!` |
 | Staff | `staff@northwind.test` | `StockPulse123!` |
 
-Northwind Retail is on the **Pro** plan. Acme Wholesale is the second demo organization.
+Northwind Retail is on the **Pro** plan. Acme Wholesale is the second demo organization. These credentials are for seeded demo data only; change them before exposing a real production instance.
 
 ---
 
 ## Architecture
 
+### Request flow
+
 ```
 Browser (React SPA)
-  │  /api/* (same origin)
+  │  HTTPS 443
   ▼
-Nginx edge (docker compose service "nginx")
-  ├── /api/* ──► Express API (backend:4000)
+Nginx edge (Ubuntu VPS or local Docker Compose)
+  ├── /api/* ──► Express API (backend:4000) ──► PostgreSQL 16
   └── /*      ──► static SPA (frontend:80)
-                    ▲
-                    │ PostgreSQL 16
-              backend (pg pool, migrations, seed)
+
+Let's Encrypt ◄── Certbot (webroot challenge / renewal)
+  ▲
+  └── Nginx serves /etc/letsencrypt certificates
 ```
 
-- **Tenant isolation:** every tenant-owned table has `org_id`; every query filters by the authenticated user's organization. Composite foreign keys `(id, org_id)` prevent cross-tenant references.
+### Mermaid
+
+```mermaid
+flowchart LR
+  U["User browser"]
+  subgraph VPS["Ubuntu VPS"]
+    NG["Nginx edge<br/>80/443 + TLS"]
+    FE["frontend<br/>nginx static SPA"]
+    BE["backend<br/>Express API"]
+    DB[("db<br/>PostgreSQL 16")]
+    CB["certbot<br/>certonly / renew"]
+  end
+  LE["Let's Encrypt"]
+
+  U -->|HTTPS| NG
+  NG -->|"/api/*"| BE
+  NG -->|"/*"| FE
+  BE --> DB
+  CB -->|"certificate issue/renewal"| LE
+  NG -->|"reads cert files"| CB
+```
+
+### Design notes
+
+- **Tenant isolation:** every tenant-owned table has `org_id`; every query filters by the authenticated user's organization. Composite foreign keys `(id, org_id)` prevent cross-tenant references. Cross-tenant access returns 404.
 - **Stock integrity:** movements are signed rows; `current_stock` is updated in the same transaction with `SELECT ... FOR UPDATE`. `OUT`/negative adjustments cannot make stock negative.
 - **Auth:** Argon2id password hashes; short-lived signed JWT bearer tokens plus an httpOnly cookie session for the SPA. Both are accepted by `requireAuth`.
 - **Billing webhooks:** Stripe (`t=...,v1=...`) and Razorpay (raw-body HMAC) are verified and deduplicated in `webhook_events`; checkout/payment events map to Free/Pro/Enterprise.
 - **Frontend:** React Router with an auth provider and protected layout; Recharts for the trend; Tailwind utility classes; no separate UI framework.
+- **Production edge:** Nginx terminates TLS, redirects HTTP to HTTPS, serves ACME challenges, proxies `/api/*` to the backend, and serves the built SPA. Certbot uses the shared webroot volume and the `certbot` Compose profile.
+
+---
+
+## Repository layout
+
+```
+PRD.md                     product requirements and acceptance criteria
+schema.sql                 standalone transactional PostgreSQL schema
+docker-compose.yml         local Docker Compose (Postgres, backend, frontend, edge Nginx on :8080)
+docker-compose.prod.yml    production Compose (HTTPS ports, Certbot profile, persistent volumes)
+deploy.sh                  production deploy/renew helper (Docker Compose + Nginx + Certbot)
+nginx/nginx.conf           local edge proxy config
+nginx/conf.d/default.conf  initial HTTP production config (ACME + proxy)
+nginx/ssl.conf.template    generated HTTPS config (substituted by deploy.sh)
+server/
+  Dockerfile               multi-stage API build
+  db/migrations/001_init.sql
+  src/                     config, auth, products, suppliers, movements, dashboard, reorder, webhooks, seed/migrate
+  tests/                   30 Vitest tests
+web/
+  Dockerfile               multi-stage React/Nginx build
+  nginx.conf               static SPA and asset caching
+  src/                     pages, components, API client, auth
+.github/workflows/ci.yml   build, test, docker build
+```
 
 ---
 
@@ -77,8 +130,8 @@ Create the databases and apply the schema (as a role that can create databases, 
 ```bash
 createdb stockpulse
 createdb stockpulse_test
-psql "postgres://YOUR_USER:YOUR_PASSWORD@localhost:5432/stockpulse" -f schema.sql
-psql "postgres://YOUR_USER:YOUR_PASSWORD@localhost:5432/stockpulse_test" -f schema.sql
+psql "postgres://YOUR_USER:***@localhost:5432/stockpulse" -f schema.sql
+psql "postgres://YOUR_USER:***@localhost:5432/stockpulse_test" -f schema.sql
 ```
 
 Or use the migration runner:
@@ -87,10 +140,10 @@ Or use the migration runner:
 cd server
 npm install
 npm run db:migrate
-DATABASE_URL='postgres://YOUR_USER:YOUR_PASSWORD@localhost:5432/stockpulse_test' npm run db:migrate
+DATABASE_URL='postgres://YOUR_USER:***@localhost:5432/stockpulse_test' npm run db:migrate
 ```
 
-The committed `server/.env.example` and `server/.env.test.example` show local connection values. Copy them to `.env` / `.env.test` and set a real `JWT_SECRET` (32+ characters). Example local credentials for the scratch environment: `inventory` / `inventory`, databases `stockpulse` and `stockpulse_test`.
+The committed `server/.env.example` and `server/.env.test.example` show local connection values. Copy them to `.env` / `.env.test` and set a real `JWT_SECRET` (32+ characters).
 
 ### 2. Backend
 
@@ -112,6 +165,131 @@ npm run dev         # http://localhost:5173, proxies /api to localhost:4000
 ```
 
 Open `http://localhost:5173`, sign up a new workspace, or log in with the demo accounts above.
+
+### 4. Local Docker Compose
+
+```bash
+cp .env.example .env
+# Edit .env: set POSTGRES_PASSWORD and a real JWT_SECRET (32+ chars).
+# Replace the Stripe/Razorpay webhook secrets with real ones before exposing the service.
+
+docker compose build
+docker compose up
+```
+
+Open `http://localhost:8080`.
+
+Services:
+
+- `db` — PostgreSQL 16 with a persistent volume and healthcheck.
+- `backend` — multi-stage build; runs migrations on start, then the API on port 4000.
+- `frontend` — multi-stage React build served by Nginx with SPA fallback and long-lived asset caching.
+- `nginx` — edge reverse proxy: `/api/*` to backend, everything else to the static frontend.
+
+Configuration is read from `.env` at the project root. `JWT_SECRET`, `POSTGRES_PASSWORD`, and the webhook secrets are required; never commit `.env`. The Dockerfiles include `.dockerignore` files that exclude `node_modules`, build output, and env files.
+
+---
+
+## Production deployment (Ubuntu VPS)
+
+This target uses `docker-compose.prod.yml`, Nginx terminating TLS, and Certbot through a webroot challenge. `deploy.sh` builds the stack, obtains/keeps the certificate, generates the HTTPS Nginx config, reloads Nginx, and checks the public URL.
+
+### Prerequisites
+
+- Ubuntu 22.04/24.04 VPS, 2 GB RAM or larger.
+- A public DNS `A` record for the domain pointing at the VPS IPv4 address. If IPv6 is used, publish an `AAAA` record too.
+- Ports `80` and `443` open in the VPS firewall/security group.
+- Docker Engine and Docker Compose v2 installed. On Ubuntu, either use Docker's official repository or `sudo apt install docker.io docker-compose-v2`.
+- A user in the `docker` group (or run the script with `sudo`). The script writes `nginx/conf.d/default.conf`, so the checkout must be writable by the user running it.
+
+### 1. Point DNS and open ports
+
+Create the DNS record before running the script. Certbot's HTTP-01 challenge must reach port 80.
+
+### 2. Install Docker/Compose (if needed)
+
+```bash
+sudo apt-get update
+sudo apt-get install -y docker.io docker-compose-v2
+sudo systemctl enable --now docker
+sudo usermod -aG docker "$USER"
+loginctl terminate-user "$USER"   # or log out/in for group membership
+```
+
+### 3. Configure production secrets
+
+```bash
+cp .env.example .env
+chmod 600 .env
+```
+
+Edit `.env` and set:
+
+```dotenv
+DOMAIN=stockpulse.example.com
+ACME_EMAIL=you@example.com
+POSTGRES_PASSWORD=***
+JWT_SECRET=***
+STRIPE_WEBHOOK_SECRET=***
+RAZORPAY_WEBHOOK_SECRET=***
+```
+
+Generate values with:
+
+```bash
+openssl rand -hex 24   # POSTGRES_PASSWORD
+openssl rand -hex 32   # JWT_SECRET (at least 32 chars)
+```
+
+The Stripe/Razorpay values must come from your payment dashboards. The production Compose file derives `APP_ORIGIN` as `https://$DOMAIN` and sets `COOKIE_SECURE=true`; the root `.env` `APP_ORIGIN`/`COOKIE_SECURE` values are for local Compose only.
+
+### 4. Deploy
+
+```bash
+chmod +x deploy.sh
+./deploy.sh
+```
+
+The script:
+
+1. Validates Docker/Compose and required `.env` values.
+2. Builds `docker-compose.prod.yml`.
+3. Starts PostgreSQL, the API, the frontend, and the initial HTTP Nginx configuration.
+4. Runs Certbot with the shared webroot and requests a certificate for `$DOMAIN`.
+5. Generates `nginx/conf.d/default.conf` from `nginx/ssl.conf.template`, runs `nginx -t`, and reloads Nginx.
+6. Starts the full stack and checks `https://$DOMAIN/`.
+
+If the certificate request fails, the script leaves the initial HTTP configuration in place and exits with an error. Check DNS, port 80 reachability, and that `$DOMAIN` is not an IP address.
+
+### 5. Renewal
+
+Certbot certificates last 90 days. Add a daily cron job on the VPS:
+
+```cron
+0 3 * * * cd /opt/stockpulse-saas && ./deploy.sh renew >> /var/log/stockpulse-renew.log 2>&1
+```
+
+Adjust the path to your checkout. `./deploy.sh renew` runs `certbot renew` through the Compose profile, regenerates/reloads the Nginx config, and restarts the stack.
+
+### 6. Backups and logs
+
+```bash
+# Logical backup
+docker compose -f docker-compose.prod.yml exec db pg_dump -U stockpulse stockpulse > stockpulse-$(date +%F).sql
+
+# Tail application/nginx logs
+docker compose -f docker-compose.prod.yml logs -f --tail=100 backend nginx
+```
+
+Back up the `pgdata` volume and the `certbot-conf` volume, or use the logical dump plus a copy of `/etc/letsencrypt`/the named volume. Test restores before relying on them.
+
+### 7. Troubleshooting
+
+- **`certbot` challenge failure:** DNS is not pointing at the VPS, port 80 is blocked, or another web server is answering on port 80.
+- **502/504:** backend/frontend containers are unhealthy; check `docker compose -f docker-compose.prod.yml logs backend frontend`.
+- **Nginx config test fails:** `deploy.sh` restores the previous HTTP config. Inspect `nginx/conf.d/default.conf` and the Certbot certificate path.
+- **Permission denied on Docker:** add the user to the `docker` group and re-login, or run the script with `sudo`.
+- **Certificate already exists:** Certbot keeps the existing certificate until it is due for renewal; rerunning `deploy.sh` is safe.
 
 ---
 
@@ -171,32 +349,6 @@ Webhook headers:
 
 ---
 
-## Docker / Compose
-
-Docker is not installed in this environment, so the images were not built or run here. The files are ready for a Docker-enabled machine:
-
-```bash
-cp .env.example .env
-# Edit .env: set POSTGRES_PASSWORD and a real JWT_SECRET (32+ chars).
-# Replace the Stripe/Razorpay webhook secrets with real ones before exposing the service.
-
-docker compose build
-docker compose up
-```
-
-Open `http://localhost:8080`.
-
-Services:
-
-- `db` — PostgreSQL 16 with a persistent volume and healthcheck.
-- `backend` — multi-stage build; runs migrations on start, then the API on port 4000.
-- `frontend` — multi-stage React build served by Nginx with SPA fallback and long-lived asset caching.
-- `nginx` — edge reverse proxy: `/api/*` to backend, everything else to the static frontend.
-
-Configuration is read from `.env` at the project root. `JWT_SECRET`, `POSTGRES_PASSWORD`, and the webhook secrets are required; never commit `.env`. The Dockerfiles include `.dockerignore` files that exclude `node_modules`, build output, and env files.
-
----
-
 ## CI
 
 `.github/workflows/ci.yml` runs on push to `main`, pull requests, and manual dispatch:
@@ -210,24 +362,14 @@ Secrets used in CI are dummy CI values; production secrets belong in GitHub Envi
 
 ---
 
-## Project structure
+## Security and operational notes
 
-```
-PRD.md                     product requirements and acceptance criteria
-schema.sql                 standalone transactional PostgreSQL schema
-docker-compose.yml         Postgres, backend, frontend, edge Nginx
-server/
-  Dockerfile               multi-stage API build
-  db/migrations/001_init.sql
-  src/                     config, auth, products, suppliers, movements, dashboard, reorder, webhooks, seed/migrate
-  tests/                   30 Vitest tests
-web/
-  Dockerfile               multi-stage React/Nginx build
-  nginx.conf               static SPA and asset caching
-  src/                     pages, components, API client, auth
-nginx/nginx.conf           edge reverse proxy
-.github/workflows/ci.yml   build, test, docker build
-```
+- Never commit `.env`, real JWT secrets, database passwords, or webhook secrets. `.gitignore` excludes `.env` and local env files.
+- Use HTTPS only in production; Nginx redirects HTTP and sets HSTS once a certificate is issued.
+- Keep PostgreSQL on the internal Compose network; only Nginx publishes ports 80/443 in the production stack.
+- The demo seed includes demo credentials and sample data; do not use the seed credentials in production.
+- The API validates and rate-limits requests, but deploy behind a normal VPS firewall and keep OS/Docker images patched.
+- Plan limits are documented; enforcement is a hardening item. Webhooks are verified with signed test payloads, not live payment accounts.
 
 ---
 
@@ -235,5 +377,4 @@ nginx/nginx.conf           edge reverse proxy
 
 - Dedicated sales/purchase-order CRUD, fulfillment workflows, and accounting integrations are phase 2; stock movements carry order reference types and the ledger is the source of truth.
 - Hard plan-limit metering, SSO, invites/roles beyond owner/staff, audit-log UI, and native mobile apps are roadmap items.
-- Plan limits are documented; enforcement is a hardening item. Webhooks are verified with signed test payloads, not live payment accounts.
-- Docker was not executed in this environment; CI builds the images on GitHub Actions.
+- Docker was not executed in this environment; CI builds the images on GitHub Actions. Production Compose and Certbot are prepared for an Ubuntu VPS.
