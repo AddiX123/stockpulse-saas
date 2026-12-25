@@ -1,0 +1,83 @@
+import { Router } from 'express';
+import { requireAuth, requireManager } from '../auth/middleware.js';
+import { parseBody } from '../http/validate.js';
+import { addStockMovement, stockMovementSchema } from '../movements/service.js';
+import {
+  createProduct,
+  getProductDetail,
+  listProducts,
+  productInputSchema,
+  updateProduct,
+  updateProductSchema,
+} from './service.js';
+
+export const productsRouter = Router();
+productsRouter.use(requireAuth);
+
+productsRouter.get('/', async (req, res, next) => {
+  try {
+    const search = typeof req.query.search === 'string' ? req.query.search : undefined;
+    const lowStock =
+      req.query.lowStock === 'true'
+        ? true
+        : req.query.lowStock === 'false'
+          ? false
+          : undefined;
+    const includeInactive = req.query.includeInactive === 'true';
+    const limit = Math.min(Number(req.query.limit ?? 50) || 50, 200);
+    const offset = Math.max(Number(req.query.offset ?? 0) || 0, 0);
+
+    res.json(
+      await listProducts(req.user!.org_id, {
+        search,
+        lowStock,
+        includeInactive,
+        limit,
+        offset,
+      }),
+    );
+  } catch (err) {
+    next(err);
+  }
+});
+
+productsRouter.post('/', requireManager, async (req, res, next) => {
+  try {
+    const input = parseBody(productInputSchema, req.body);
+    res.status(201).json(await createProduct(req.user!.org_id, input));
+  } catch (err) {
+    next(err);
+  }
+});
+
+productsRouter.get('/:id', async (req, res, next) => {
+  try {
+    res.json(await getProductDetail(req.user!.org_id, req.params.id));
+  } catch (err) {
+    next(err);
+  }
+});
+
+productsRouter.patch('/:id', requireManager, async (req, res, next) => {
+  try {
+    const input = parseBody(updateProductSchema, req.body);
+    res.json(await updateProduct(req.user!.org_id, req.params.id, input));
+  } catch (err) {
+    next(err);
+  }
+});
+
+productsRouter.post('/:id/stock-movements', requireManager, async (req, res, next) => {
+  try {
+    const input = parseBody(stockMovementSchema, req.body);
+    const movement = await addStockMovement(
+      req.user!.org_id,
+      req.params.id,
+      input,
+      req.user!.id,
+    );
+    res.status(201).json(movement);
+  } catch (err) {
+    next(err);
+  }
+});
