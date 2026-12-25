@@ -7,10 +7,12 @@ BASE="${BASE:-/stockpulse-saas/}"
 SITE_URL="${SITE_URL:-https://AddiX123.github.io/stockpulse-saas}"
 API_BASE="${API_BASE:-https://api.stockpulse.app}"
 BUILD_DIR="${BUILD_DIR:-/tmp/stockpulse-pages-build}"
-TMP_REPO="$(mktemp -d)"
+TMP_PARENT="$(mktemp -d)"
+TMP_WORKTREE="$TMP_PARENT/repo"
 
 cleanup() {
-  rm -rf "$TMP_REPO" "$BUILD_DIR"
+  git -C "$ROOT" worktree remove --force "$TMP_WORKTREE" 2>/dev/null || true
+  rm -rf "$TMP_PARENT" "$BUILD_DIR"
 }
 trap cleanup EXIT
 
@@ -45,8 +47,8 @@ git checkout -- web/public/robots.txt web/public/sitemap.xml 2>/dev/null || true
 
 # Publish from a throwaway clone so this script never cleans the working tree
 # or removes untracked local files such as .env.test.
-gh repo clone "$REPO" "$TMP_REPO" >/dev/null
-cd "$TMP_REPO"
+git worktree add --detach "$TMP_WORKTREE" HEAD
+cd "$TMP_WORKTREE"
 git checkout --quiet --orphan pages-deploy
 git rm -rf . >/dev/null 2>&1 || true
 cp -r "$BUILD_DIR/dist/." .
