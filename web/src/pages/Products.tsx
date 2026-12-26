@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../api/client';
 import type { ImportResult, Product } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
@@ -34,7 +34,7 @@ export function Products() {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
@@ -51,11 +51,11 @@ export function Products() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [query, lowStockOnly, includeInactive]);
 
   useEffect(() => {
     void load();
-  }, [load, query, lowStockOnly, includeInactive]);
+  }, [load]);
 
   async function exportCsv() {
     try {
