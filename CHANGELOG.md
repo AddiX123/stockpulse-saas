@@ -18,6 +18,10 @@ Keep a Changelog, and this project uses semantic versioning.
 - Show an API-unreachable banner with the API URL and a Retry action on sign-in/sign-up, and classify network/non-JSON responses with actionable errors instead of a generic signup failure.
 - Stopped the Pages build from embedding the unresolvable `api.stockpulse.app` default; the static preview now has no API base and explains the limitation.
 
+### Fixed
+
+- Fixed the products page re-fetching the catalog in a request loop (the loader was a new function on every render and was an effect dependency), which could exhaust the API rate limit and leave the table stuck on "Loading products…".
+
 ## [1.0.0] - 2026-12-25
 
 ### Added
