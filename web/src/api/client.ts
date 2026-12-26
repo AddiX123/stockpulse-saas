@@ -17,7 +17,7 @@ import type {
 const runtimeConfig = (
   window as Window & { __STOCKPULSE_CONFIG__?: { apiBase?: string } }
 ).__STOCKPULSE_CONFIG__;
-const API_BASE =
+export const API_BASE =
   runtimeConfig?.apiBase || import.meta.env.VITE_API_BASE || '/api';
 
 export class ApiError extends Error {
@@ -60,15 +60,28 @@ async function apiFetch<T>(path: string, options: Options = {}): Promise<T> {
       throw new ApiError(
         0,
         'api_timeout',
-        'The API did not respond in time. Check the API URL and network connection.',
+        `The API at ${API_BASE} did not respond in time. Check the API URL and your network connection.`,
       );
     }
-    throw error;
+    throw new ApiError(
+      0,
+      'network_error',
+      `Could not reach the API at ${API_BASE}. Check that the API is running and that this web app is allowed to call it (same origin or CORS).`,
+    );
   } finally {
     clearTimeout(timer);
   }
 
   if (response.status === 204) return undefined as T;
+
+  const contentType = response.headers.get('content-type') ?? '';
+  if (!contentType.includes('application/json')) {
+    throw new ApiError(
+      response.status,
+      'unexpected_response',
+      `The server at ${API_BASE} returned a non-JSON response (HTTP ${response.status}). Check that the API URL points to the API, not the web frontend.`,
+    );
+  }
 
   const data = await response.json().catch(() => null);
 
@@ -92,6 +105,7 @@ export const api = {
   logout: () => apiFetch<void>('/auth/logout', { method: 'POST' }),
   me: () => apiFetch<AuthResponse>('/auth/me'),
   config: () => apiFetch<{ googleClientId: string | null }>('/config'),
+  health: () => apiFetch<{ status: string; db: string }>('/health'),
   googleLogin: (credential: string) =>
     apiFetch<AuthResponse>('/auth/google', { method: 'POST', json: { credential } }),
 

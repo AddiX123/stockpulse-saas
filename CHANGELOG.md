@@ -15,6 +15,8 @@ Keep a Changelog, and this project uses semantic versioning.
 - Multi-stage server image with production dependency installation and a non-root runtime user.
 - Expanded GitHub Actions pipeline: server tests, web build, Compose validation, image builds, and GHCR publishing on main.
 - Documented the CI/GHCR publishing flow in the production deployment section.
+- Show an API-unreachable banner with the API URL and a Retry action on sign-in/sign-up, and classify network/non-JSON responses with actionable errors instead of a generic signup failure.
+- Stopped the Pages build from embedding the unresolvable `api.stockpulse.app` default; the static preview now has no API base and explains the limitation.
 
 ## [1.0.0] - 2026-12-25
 

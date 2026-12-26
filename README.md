@@ -343,13 +343,15 @@ Pages can publish the built SPA to `https://AddiX123.github.io/stockpulse-saas/`
 
 Pages is a **static frontend preview**; it cannot run the API, PostgreSQL, webhooks, or background jobs. Use the VPS deployment for the full application, or host the API elsewhere and point the frontend at it.
 
+The default Pages build has **no API base**, so the sign-in and sign-up pages show an "API is unreachable" banner with the URL and a Retry action, plus a note that GitHub Pages is static. This avoids sending users to a dead endpoint. If you have a hosted API, deploy with `API_BASE=https://api.example.com` so the app calls it.
+
 Build and deploy with:
 
 ```bash
 ./scripts/deploy-pages.sh
 ```
 
-The script builds with `VITE_BASE=/stockpulse-saas/`, sets the Pages `SITE_URL`, writes `404.html`, copies `config.js`/`.nojekyll`, force-pushes the `gh-pages` branch, and enables Pages from `gh-pages:/` when `gh` is available. Override the API URL with `API_BASE=https://api.example.com` before deploying.
+The script builds with `VITE_BASE=/stockpulse-saas/`, sets the Pages `SITE_URL`, writes `404.html`, copies `config.js`/`.nojekyll`, force-pushes the `gh-pages` branch, and enables Pages from `gh-pages:/` when `gh` is available. Override the API URL with `API_BASE=https://api.example.com` before deploying (the default is empty for the static preview).
 
 To point the frontend at a separate API without rebuilding, edit `web/public/config.js` (`apiBase`) and redeploy, or build with `VITE_API_BASE`. For full authentication from Pages, the API must allow the Pages origin and use cross-site cookies (`SameSite=None; Secure`); the current VPS deployment is same-origin and is the simplest full-stack path.
 
@@ -458,7 +460,8 @@ Expected:
 - `https://AddiX123.github.io/stockpulse-saas/` returns 200 with the app shell.
 - The built JS/CSS assets and `config.js` return 200 under `/stockpulse-saas/`.
 - `/dashboard` and `/pricing` return the SPA shell; GitHub Pages reports HTTP 404 for the path but serves `404.html`, so the client router renders. Without a hosted API, `/dashboard` redirects to `/login` after the 10-second timeout.
-- The Pages build uses the `/stockpulse-saas/` base and a 10-second API timeout. Without a hosted API, auth requests fail fast instead of leaving the dashboard in a permanent loading state.
+- The sign-in and sign-up pages show an API-unreachable banner (with the API URL and a Retry action) and explain that GitHub Pages is static, so users get a clear diagnosis instead of a generic submit failure.
+- The Pages build uses the `/stockpulse-saas/` base and a 10-second API timeout, and has no API base by default.
 
 ---
 
