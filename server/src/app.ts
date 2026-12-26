@@ -51,6 +51,10 @@ app.use('/api/dashboard', dashboardRouter);
 app.use('/api/reorder', reorderRouter);
 app.use('/api/webhooks', webhooksRouter);
 
+app.get('/api/config', (_req, res) => {
+  res.json({ googleClientId: config.googleClientId || null });
+});
+
 app.get('/health', async (_req, res) => {
   try {
     await pool.query('select 1');

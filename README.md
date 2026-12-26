@@ -11,7 +11,7 @@ StockPulse gives retailers, e-commerce sellers, wholesalers, and manufacturers o
 
 ![StockPulse dashboard](docs/screenshot-dashboard.png)
 
-*Northwind Retail demo workspace: KPIs, a 14-day movement trend, low-stock alerts, and recent catalog actions.*
+*Dashboard: KPIs, a 14-day movement trend, low-stock alerts, and recent catalog actions.*
 
 ---
 
@@ -19,7 +19,7 @@ StockPulse gives retailers, e-commerce sellers, wholesalers, and manufacturers o
 
 StockPulse is a public, production-oriented source release for a B2B inventory SaaS. It combines a PostgreSQL-backed stock ledger with a React dashboard, role-based access, CSV workflows, and payment-provider webhook handling. The application is designed around organization-level isolation so one customer's products, suppliers, and movements are never exposed to another.
 
-The repository includes the application, schema, seed data, Docker deployment assets, an Ubuntu VPS deployment script, CI workflow configuration, and a 1.0.0 release. It is built to be operated, not just demonstrated: stock changes are transactional, cross-tenant lookups return 404, and secrets are expected to live outside the repository.
+The repository includes the application, schema, Docker deployment assets, an Ubuntu VPS deployment script, CI workflow configuration, and a 1.0.0 release. It is built to be operated, not just demonstrated: stock changes are transactional, cross-tenant lookups return 404, and secrets are expected to live outside the repository.
 
 **Who it is for**
 
@@ -59,7 +59,7 @@ The public landing page positions StockPulse for product companies and links to 
 | Area | What you get |
 |---|---|
 | Tenancy | Organization-scoped products, suppliers, users, and movements; cross-tenant access returns 404. |
-| Auth | Argon2id password hashing, JWT bearer tokens, httpOnly cookie sessions, and Owner/Staff roles. |
+| Auth | Argon2id password hashing, Google sign-in, JWT bearer tokens, httpOnly cookie sessions, and Owner/Staff roles. |
 | Catalog | Products with SKU, name, category, supplier, cost/price, reorder point, and stock. |
 | Stock | Atomic stock-in/stock-out/adjustment movements, no-negative-stock enforcement, and a movement ledger. |
 | Alerts | Low-stock filtering, dashboard alerts, and reorder suggestions with estimated order quantities. |
@@ -75,7 +75,7 @@ The public landing page positions StockPulse for product companies and links to 
 - **Primary language:** TypeScript for the API and React frontend.
 - **API:** Node.js 22+, Express 4, PostgreSQL 16, `pg`, Zod, Argon2, JWT.
 - **Web:** React 18, Vite, TypeScript, Tailwind CSS, Recharts, React Router.
-- **Data:** PostgreSQL 16 with a persistent volume, migrations, and seed data.
+- **Data:** PostgreSQL 16 with a persistent volume and migrations.
 - **Delivery:** Docker multi-stage builds, Nginx reverse proxy, Certbot/Let's Encrypt, and CI configuration.
 - **Interface language:** English. Locale packs and translated UI copy are a roadmap item; the repository's language view is dominated by TypeScript.
 
@@ -131,16 +131,20 @@ flowchart LR
 
 ---
 
-## Demo accounts
+## Google sign-in
 
-Seeded in the `stockpulse` database after `npm run db:seed`:
+Google sign-in is optional. When `GOOGLE_CLIENT_ID` is set, the login and signup pages show a Google button; the server verifies the Google ID token and starts a session. A brand-new Google account creates a workspace automatically, named after the email domain (or the local part for free mail providers). Google-only accounts get an unguessable password hash, so password login is unavailable for them.
 
-| Role | Email | Password |
-|---|---|---|
-| Owner | `owner@northwind.test` | `StockPulse123!` |
-| Staff | `staff@northwind.test` | `StockPulse123!` |
+1. In Google Cloud Console, create a project and configure the OAuth consent screen.
+2. Create an OAuth client ID of type **Web application**.
+3. Add your app origin to **Authorized JavaScript origins**, e.g. `http://localhost:5173` and `https://stockpulse.example.com`.
+4. Set the client ID in the server environment and restart:
 
-Northwind Retail is on the **Pro** plan. Acme Wholesale is the second demo organization. These credentials are for seeded demo data only; change them before exposing a real production instance.
+   ```bash
+   GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
+   ```
+
+No client secret is needed for ID-token verification. Leave `GOOGLE_CLIENT_ID` empty to hide the Google button and use email/password only.
 
 ---
 
@@ -177,9 +181,10 @@ The committed `server/.env.example` and `server/.env.test.example` show local co
 ```bash
 cd server
 npm install
-npm run db:seed     # 2 orgs, 8 suppliers, 20 SKUs, historical movements
 npm run dev         # http://localhost:4000, /health
 ```
+
+Sign up in the browser to create your workspace; there are no demo accounts.
 
 `npm run build` compiles TypeScript to `server/dist`; `npm start` runs the compiled API.
 
@@ -191,7 +196,7 @@ npm install
 npm run dev         # http://localhost:5173, proxies /api to localhost:4000
 ```
 
-Open `http://localhost:5173`, sign up a new workspace, or log in with the demo accounts above.
+Open `http://localhost:5173` and sign up for a new workspace, or continue with Google if it is configured.
 
 ### 4. Local Docker Compose
 
@@ -259,6 +264,7 @@ POSTGRES_PASSWORD=***
 JWT_SECRET=***
 STRIPE_WEBHOOK_SECRET=***
 RAZORPAY_WEBHOOK_SECRET=***
+GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com   # optional; leave empty for email/password only
 ```
 
 Generate values with:
@@ -267,6 +273,8 @@ Generate values with:
 openssl rand -hex 24   # POSTGRES_PASSWORD
 openssl rand -hex 32   # JWT_SECRET (at least 32 chars)
 ```
+
+Set `GOOGLE_CLIENT_ID` only if you want the Google button in production; it is a public OAuth client ID, not a secret.
 
 The Stripe/Razorpay values must come from your payment dashboards. The production Compose file derives `APP_ORIGIN` as `https://$DOMAIN` and sets `COOKIE_SECURE=true`; the root `.env` `APP_ORIGIN`/`COOKIE_SECURE` values are for local Compose only.
 
@@ -410,7 +418,7 @@ Webhook headers:
 # Backend
 cd server
 npm run build
-npm test            # 30 tests
+npm test            # 39 tests
 
 # Frontend
 cd web
@@ -421,7 +429,7 @@ For tests, copy `server/.env.test.example` to `server/.env.test` and fill in loc
 
 Expected:
 
-- Backend build exits 0; Vitest reports 30 passing tests.
+- Backend build exits 0; Vitest reports 39 passing tests.
 - Frontend build exits 0 and writes `dist/sitemap.xml` and `dist/robots.txt`.
 - API health: `curl -s http://localhost:4000/health` → `{"status":"ok","db":"ok"}`.
 
@@ -430,8 +438,8 @@ Expected:
 1. `/signup` → create "Browser Retail Co" → redirected to `/dashboard`.
 2. Click `+ Add SKU` → create `BRO-100` at 0 stock → row appears and low-stock count is 1.
 3. Click `Stock in` → quantity 10 → stock becomes 10, inventory value updates, low-stock badge clears, and a movement is recorded.
-4. Log in as `owner@northwind.test` → seeded dashboard with 10 products, low-stock items, and a populated 14-day trend.
-5. Log in as `staff@northwind.test` → read-only banner, no `+ Add SKU`, and no stock-in controls on `/products`; suppliers are visible without edit/delete controls.
+4. Sign up a second workspace → redirected to `/dashboard` with the owner role.
+5. If a staff account exists, sign in → read-only banner, no `+ Add SKU`, and no stock-in controls on `/products`; suppliers are visible without edit/delete controls. Staff permissions are covered by `server/tests/rbac.test.ts`.
 6. `/suppliers` as owner → four suppliers with lead times and add/edit controls.
 7. `/pricing` → Free/Pro/Enterprise with monthly/annual toggle.
 8. `/` → JSON-LD `SoftwareApplication` present; `/sitemap.xml` and `/robots.txt` return 200.
@@ -450,7 +458,7 @@ Expected:
 - Never commit `.env`, real JWT secrets, database passwords, or webhook secrets. `.gitignore` excludes `.env` and local env files.
 - Use HTTPS only in production; Nginx redirects HTTP and sets HSTS once a certificate is issued.
 - Keep PostgreSQL on the internal Compose network; only Nginx publishes ports 80/443 in the production stack.
-- The demo seed includes demo credentials and sample data; do not use the seed credentials in production.
+- No demo accounts or seed credentials are shipped. Google-only accounts use an unguessable password hash, so password login is impossible.
 - The API validates and rate-limits requests, but deploy behind a normal VPS firewall and keep OS/Docker images patched.
 - Plan limits are documented; enforcement is a hardening item. Webhooks are verified with signed test payloads, not live payment accounts.
 - See [SECURITY.md](SECURITY.md) for vulnerability reporting.

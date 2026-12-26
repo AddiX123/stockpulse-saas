@@ -5,8 +5,8 @@ Thanks for helping improve StockPulse. This project is a multi-tenant inventory 
 ## Development setup
 
 1. Install Node 22+ and PostgreSQL 16+.
-2. Copy the local env examples and set a real `JWT_SECRET` (32+ characters).
-3. Apply `schema.sql` or run the migrations, then seed the demo data.
+2. Copy the local env examples and set a real `JWT_SECRET` (32+ characters). If you use Google sign-in, also set `GOOGLE_CLIENT_ID` and add `http://localhost:5173` to that OAuth client's authorized JavaScript origins.
+3. Apply `schema.sql` or run the migrations, then sign up for a workspace in the app. There are no demo accounts.
 4. Run the API and frontend locally:
 
    ```bash

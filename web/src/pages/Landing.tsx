@@ -163,7 +163,7 @@ export function Landing() {
               ['Low-stock alerts', 'Dashboard badges and a dedicated low-stock view highlight the items that need attention today.'],
               ['CSV import/export', 'Move catalog and supplier data in and out with a predictable schema. Bulk import updates SKUs without touching stock.'],
               ['Role-based access', 'Owners control configuration and stock adjustments. Staff get a clean, focused view of what they need.'],
-              ['Multi-tenant by design', 'Every row carries an organization id and every query is scoped. Demo companies stay strictly separated.'],
+              ['Multi-tenant by design', 'Every row carries an organization id and every query is scoped. Workspaces never share data.'],
             ].map(([title, body]) => (
               <div key={title} className="card p-6">
                 <div className="grid h-10 w-10 place-items-center rounded-xl bg-brand-50 text-brand-700">◆</div>

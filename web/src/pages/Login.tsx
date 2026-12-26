@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { ApiError } from '../api/client';
+import { GoogleSignIn } from '../components/GoogleSignIn';
 
 export function Login() {
   const { login, user, loading } = useAuth();
@@ -80,11 +81,13 @@ export function Login() {
             </button>
           </form>
 
-          <div className="mt-6 rounded-xl border border-brand-100 bg-brand-50 p-4 text-sm text-brand-900">
-            <div className="font-semibold">Demo workspace</div>
-            <p className="mt-1">Owner: owner@northwind.test / StockPulse123!</p>
-            <p>Staff: staff@northwind.test / StockPulse123!</p>
-          </div>
+          <GoogleSignIn
+            onSuccess={() =>
+              navigate((location.state as { from?: string } | null)?.from ?? '/dashboard', {
+                replace: true,
+              })
+            }
+          />
 
           <p className="mt-6 text-center text-sm text-slate-600">
             New to StockPulse? <Link to="/signup" className="font-semibold text-brand-700">Create an account</Link>
