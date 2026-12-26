@@ -91,6 +91,9 @@ export const api = {
     apiFetch<AuthResponse>('/auth/register', { method: 'POST', json: body }),
   logout: () => apiFetch<void>('/auth/logout', { method: 'POST' }),
   me: () => apiFetch<AuthResponse>('/auth/me'),
+  config: () => apiFetch<{ googleClientId: string | null }>('/config'),
+  googleLogin: (credential: string) =>
+    apiFetch<AuthResponse>('/auth/google', { method: 'POST', json: { credential } }),
 
   products: {
     list: (params: { search?: string; lowStock?: boolean; includeInactive?: boolean; limit?: number; offset?: number } = {}) => {

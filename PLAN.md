@@ -6,6 +6,8 @@
 - Project root: `/home/aditya/dev/projects/stockpulse-saas`
 - Plan file: `.hermes/plans/2026-12-25_113317-stockpulse-saas.md`
 
+> Note (2026-12-26): the demo seed and its credentials were removed. Workspaces are created by sign-up or Google sign-in. Do not use any password listed in this historical plan.
+
 ## 1. Goal
 
 Build a Dockerized, multi-tenant SaaS MVP where a retailer, e-commerce seller, wholesaler, or manufacturer can create an organization, give users roles (Owner/Manager/Staff), manage products and suppliers, record stock movements, take customer sales orders, and see low-stock/reorder alerts — using React, Node.js/TypeScript, PostgreSQL, and a tested API + UI.
@@ -972,7 +974,7 @@ Files: `server/db/seed.ts`, `server/tests/globalSetup.ts`, `server/tests/setup.t
 Seed with fixed UUIDs so the demo is repeatable:
 
 - org `11111111-1111-4111-8111-111111111111` name `Demo Retail`, plan `starter`, status `trial`.
-- user `22222222-2222-4222-8222-222222222222`, email `demo@example.com`, name `Demo Owner`, role `owner`, password from `SEED_PASSWORD` or `Demo1234!` (local only), hashed with Argon2id.
+- user `22222222-2222-4222-8222-222222222222`, email `demo@example.com`, name `Demo Owner`, role `owner`, password from a local-only `SEED_PASSWORD` value (no shared demo credential), hashed with Argon2id.
 - suppliers `33333333-3333-4333-8333-333333333333` (Acme Supply, lead time 7) and `44444444-4444-4444-8444-444444444444` (Fast Parts, lead time 2).
 - products: `55555555-5555-4555-8555-555555555555` SKU `WIDGET-01`, cost `10.00`, sell `19.99`, stock 25, reorder 10, supplier 1; `66666666-6666-4666-8666-666666666666` SKU `GADGET-02`, cost `5.00`, sell `12.50`, stock 3, reorder 8, supplier 1; `77777777-7777-4777-8777-777777777777` SKU `DOODAD-03`, cost `1.00`, sell `3.25`, stock 0, reorder 5, supplier 2; `88888888-8888-4888-8888-888888888888` SKU `THING-04`, cost `42.00`, sell `99.00`, stock 40, reorder 10, supplier 2.
 - stock movements: 20 IN `WIDGET-01`, 5 IN `GADGET-02`, 0 for `DOODAD-03` (or 1 IN then 1 OUT to show zero), 10 IN `THING-04`; plus a few OUT movements over the last 30 days so reorder suggestions have velocity.

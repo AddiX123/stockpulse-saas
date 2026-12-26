@@ -99,7 +99,7 @@ The product is designed for a single organization per workspace, with multiple u
 
 ### 5.6 Frontend and SEO
 
-- **FR-24 — Marketing:** A high-converting landing page explains the value, shows a demo workspace, and links to pricing/signup. Pricing offers Free/Pro/Enterprise with a monthly/annual toggle.
+- **FR-24 — Marketing:** A high-converting landing page explains the value, shows a product overview, and links to pricing/signup. Pricing offers Free/Pro/Enterprise with a monthly/annual toggle.
 - **FR-25 — Dashboard:** KPI cards, an interactive 14-day stock chart, low-stock badges, a quick stock modal, and a recent catalog table.
 - **FR-26 — Product/supplier pages:** Search, filters, CSV export/import, add/edit modals, and role-aware read-only states.
 - **FR-27 — SEO:** Dynamic `sitemap.xml`, `robots.txt`, and a JSON-LD `SoftwareApplication` script on the landing page. Auth pages are disallowed in robots.
@@ -140,7 +140,7 @@ Invariants:
 - Money is `numeric(12,2)` and serialized as JSON strings.
 - Composite foreign keys `(id, org_id)` prevent cross-tenant references.
 
-Full DDL is in `schema.sql` (standalone, transactional) and `server/db/migrations/001_init.sql` (migration runner format). Seed data creates two demo organizations with owners/staff and 20 SKUs total.
+Full DDL is in `schema.sql` (standalone, transactional) and `server/db/migrations/001_init.sql` (migration runner format). Workspaces are created by sign-up or Google sign-in; there is no demo seed.
 
 ## 8. API overview
 
@@ -174,8 +174,8 @@ Conventions: JSON bodies, money as strings, quantities as integers, errors as `{
 1. Sign up a new organization through `/signup`; the dashboard loads with zero products and the owner role.
 2. Add a SKU through `+ Add SKU`; the row appears, and if stock is at or below reorder point, it appears in low-stock alerts.
 3. Use `Stock in` for that SKU; the KPI stock count, inventory value, and low-stock list update, and a movement row is created.
-4. Log in as the seeded Northwind owner (`owner@northwind.test` / `StockPulse123!`); the dashboard shows seeded products, low-stock items, and a non-empty 14-day trend.
-5. Log in as seeded staff (`staff@northwind.test` / `StockPulse123!`); the dashboard shows a read-only banner and no add/edit controls, while products and suppliers are visible.
+4. Sign up a new organization through `/signup`; the dashboard loads with the owner role and zero products.
+5. If a staff account exists, sign in and confirm the read-only banner and the absence of add/edit controls. The API test suite (`server/tests/rbac.test.ts`) covers staff permissions and cross-tenant 404s.
 6. Open `/products`, search/filter, export CSV, and import a valid CSV; the summary and table update.
 7. Open `/suppliers`; list, edit, and add suppliers as an owner; a staff user sees read-only controls.
 8. Verify `/sitemap.xml`, `/robots.txt`, and the landing JSON-LD are served correctly.

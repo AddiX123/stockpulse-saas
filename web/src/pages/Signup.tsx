@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { ApiError } from '../api/client';
+import { GoogleSignIn } from '../components/GoogleSignIn';
 
 export function Signup() {
   const { signup, user, loading } = useAuth();
@@ -75,6 +76,8 @@ export function Signup() {
               {submitting ? 'Creating workspace…' : 'Create free account'}
             </button>
           </form>
+
+          <GoogleSignIn onSuccess={() => navigate('/dashboard', { replace: true })} />
 
           <p className="mt-6 text-center text-sm text-slate-600">
             Already have a workspace? <Link to="/login" className="font-semibold text-brand-700">Sign in</Link>

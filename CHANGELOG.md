@@ -9,6 +9,11 @@ Keep a Changelog, and this project uses semantic versioning.
 
 - GitHub Pages static frontend deployment with base-path builds, SPA `404.html` fallback, runtime API config, and a repeatable `scripts/deploy-pages.sh`.
 - A 10-second API timeout so a missing or unreachable API fails fast instead of leaving auth screens loading indefinitely.
+- Google sign-in via Google Identity Services, with automatic workspace creation for new accounts and unusable password hashes for Google-only users.
+- Removal of the seeded demo accounts and `db:seed` workflow; workspaces are created by sign-up or Google sign-in.
+- Fixed Compose `DATABASE_URL` to use `${POSTGRES_PASSWORD}` instead of a placeholder value.
+- Multi-stage server image with production dependency installation and a non-root runtime user.
+- Expanded GitHub Actions pipeline: server tests, web build, Compose validation, image builds, and GHCR publishing on main.
 
 ## [1.0.0] - 2026-12-25
 
@@ -30,6 +35,7 @@ Keep a Changelog, and this project uses semantic versioning.
 
 ## Daily activity
 
+- 2026-12-26 — Google sign-in, demo-account removal, Compose password fix, multi-stage Docker image, and expanded CI; 39/39 backend tests and the web build pass.
 - 2026-12-25 — initial public release; backend build and 30/30 tests pass; frontend build passes.
 
 - 2026-12-25 — automated check passed (commit 87078b1).

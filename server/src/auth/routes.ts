@@ -1,5 +1,4 @@
 import { Router } from 'express';
-import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import { config } from '../config.js';
 import { query, transaction } from '../db/pool.js';
@@ -7,6 +6,8 @@ import { HttpError } from '../http/errors.js';
 import { parseBody } from '../http/validate.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { requireAuth, type AuthUser } from './middleware.js';
+import { signAccessToken, setSessionCookie, publicUser, publicOrganization } from './tokens.js';
+import { findOrCreateGoogleUser, verifyGoogleIdToken } from './google.js';
 
 export const authRouter = Router();
 
@@ -25,49 +26,9 @@ const loginSchema = z.object({
   password: z.string().min(1).max(200),
 });
 
-const cookieOptions = {
-  httpOnly: true,
-  secure: config.cookieSecure,
-  sameSite: 'lax' as const,
-  path: '/',
-  maxAge: config.sessionTtlDays * 24 * 60 * 60 * 1000,
-};
-
-function signAccessToken(user: AuthUser): string {
-  const secret = config.jwtSecret as string;
-  return jwt.sign(
-    { sub: user.id, org_id: user.org_id, role: user.role },
-    secret,
-    {
-      expiresIn: config.jwtExpiresIn,
-      issuer: 'stockpulse',
-    } as jwt.SignOptions,
-  );
-}
-
-function setSessionCookie(res: import('express').Response, token: string): void {
-  res.cookie(config.cookieName, token, cookieOptions);
-}
-
-function publicUser(row: AuthUser) {
-  return { id: row.id, email: row.email, name: row.name, role: row.role, orgId: row.org_id };
-}
-
-function publicOrganization(row: {
-  id?: string;
-  org_id?: string;
-  name?: string;
-  organization_name?: string;
-  plan_tier: string;
-  subscription_status: string;
-}) {
-  return {
-    id: row.id ?? row.org_id,
-    name: row.name ?? row.organization_name,
-    planTier: row.plan_tier,
-    subscriptionStatus: row.subscription_status,
-  };
-}
+const googleSchema = z.object({
+  credential: z.string().min(1).max(4096),
+});
 
 authRouter.post('/register', async (req, res, next) => {
   try {
@@ -135,6 +96,25 @@ authRouter.post('/login', async (req, res, next) => {
         planTier: user.plan_tier,
         subscriptionStatus: user.subscription_status,
       },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+authRouter.post('/google', async (req, res, next) => {
+  try {
+    const input = parseBody(googleSchema, req.body);
+    const profile = await verifyGoogleIdToken(input.credential);
+    const { account, created } = await findOrCreateGoogleUser(profile.email, profile.name);
+
+    const token = signAccessToken(account.user);
+    setSessionCookie(res, token);
+
+    res.json({
+      user: publicUser(account.user),
+      organization: account.organization,
+      created,
     });
   } catch (err) {
     next(err);
