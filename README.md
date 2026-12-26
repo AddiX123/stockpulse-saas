@@ -222,6 +222,21 @@ Configuration is read from `.env` at the project root. `JWT_SECRET`, `POSTGRES_P
 
 ---
 
+## Deployment options
+
+StockPulse has four ways to run it. Only the first three include the API and database; GitHub Pages is a static preview.
+
+| Option | What you get | URL | Use it for |
+| --- | --- | --- | --- |
+| Local development | Vite dev server + Node API + your local PostgreSQL | http://localhost:5173 (API on :4000) | Day-to-day development |
+| Local Docker Compose | Nginx + frontend + API + PostgreSQL in one stack | http://localhost:8080 | Trying the full app locally with one command |
+| Ubuntu VPS | Nginx/TLS + API + PostgreSQL, deployed by `deploy.sh` | https://your-domain | Production |
+| GitHub Pages | Built SPA only; no API or database | https://AddiX123.github.io/stockpulse-saas/ | Static frontend preview |
+
+The full application (sign-up/sign-in, products, suppliers, stock movements, dashboard, CSV, webhooks) needs the API. See Local setup for the two-process local run or Local Docker Compose for the single-stack local run; use Production deployment for a public HTTPS host.
+
+---
+
 ## Production deployment (Ubuntu VPS)
 
 This target uses `docker-compose.prod.yml`, Nginx terminating TLS, and Certbot through a webroot challenge. `deploy.sh` builds the stack, obtains/keeps the certificate, generates the HTTPS Nginx config, reloads Nginx, and checks the public URL.
@@ -335,13 +350,31 @@ The `CI` workflow runs on pull requests and pushes to `main` (and can be run man
 
 `./deploy.sh` builds from the checkout by default. The published images are available if you prefer to run them with your own deployment or an image override; the production Compose file remains the source of truth for services, volumes, and the Nginx/Certbot configuration. Pulling the packages may require `docker login ghcr.io` with a token that has `read:packages`.
 
+### 9. Verify a deployment
+
+Replace `your-domain.com` with the domain from `.env`, then run:
+
+```bash
+# Public API health: expect {"status":"ok","db":"ok"}
+curl -fsS "https://your-domain.com/api/health"
+
+# Public edge should serve the SPA shell with HTTP 200
+curl -fsS "https://your-domain.com/" | head -n 1
+
+# On the VPS: confirm container health and recent backend logs
+docker compose -f docker-compose.prod.yml ps
+docker compose -f docker-compose.prod.yml logs --tail=100 backend
+```
+
+A non-JSON response or 404 on `/api/health` usually means DNS/port 443 is not reaching the Nginx proxy, or the backend container is down. On the GitHub Pages preview, `/api/health` is not available by design; the sign-in/sign-up pages show the static-preview banner instead.
+
 ---
 
 ## GitHub Pages (static frontend preview)
 
 Pages can publish the built SPA to `https://AddiX123.github.io/stockpulse-saas/` from a `gh-pages` branch. The build sets the Vite base, copies `index.html` to `404.html` for client-side routes, and includes a runtime `config.js` plus `.nojekyll`.
 
-Pages is a **static frontend preview**; it cannot run the API, PostgreSQL, webhooks, or background jobs. Use the VPS deployment for the full application, or host the API elsewhere and point the frontend at it.
+Pages is a **static frontend preview**; it cannot run the API, PostgreSQL, webhooks, or background jobs. Use the VPS deployment for the full application, or host the API elsewhere and point the frontend at it. For the full application you can also run the stack locally with the commands in Local setup; the Pages URL is preview-only.
 
 The default Pages build has **no API base**, so the sign-in and sign-up pages show an "API is unreachable" banner with the URL and a Retry action, plus a note that GitHub Pages is static. This avoids sending users to a dead endpoint. If you have a hosted API, deploy with `API_BASE=https://api.example.com` so the app calls it.
 
@@ -488,5 +521,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for local setup, checks, commit style, an
 - Dedicated sales/purchase-order CRUD, fulfillment workflows, and accounting integrations are phase 2; stock movements carry order reference types and the ledger is the source of truth.
 - Hard plan-limit metering, SSO, invites/roles beyond owner/staff, audit-log UI, native mobile apps, and UI localization are roadmap items.
 - The 1.0.0 release is a source/build release. Docker images and a live VPS deployment are built/operated by the deployment environment or CI; this repository does not claim a running public endpoint.
-- GitHub Pages is static only. It hosts the SPA, not the API, PostgreSQL, webhooks, or background jobs; use the VPS deployment for the full application.
+- GitHub Pages is static only. It hosts the SPA, not the API, PostgreSQL, webhooks, or background jobs; use the VPS deployment or the local full-stack run for the full application.
 - Docker was not executed in this workspace; CI builds images on GitHub Actions when the workflow is enabled. Production Compose and Certbot are prepared for an Ubuntu VPS.
