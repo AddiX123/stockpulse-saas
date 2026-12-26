@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REPO="${REPO:-AddiX123/stockpulse-saas}"
 BASE="${BASE:-/stockpulse-saas/}"
 SITE_URL="${SITE_URL:-https://AddiX123.github.io/stockpulse-saas}"
-API_BASE="${API_BASE:-https://api.stockpulse.app}"
+API_BASE="${API_BASE:-}"
 BUILD_DIR="${BUILD_DIR:-/tmp/stockpulse-pages-build}"
 TMP_PARENT="$(mktemp -d)"
 TMP_WORKTREE="$TMP_PARENT/repo"
@@ -69,4 +69,4 @@ else
 fi
 
 echo "Published $SITE_URL"
-echo "API base: $API_BASE"
+echo "API base: ${API_BASE:-/api (static preview; no backend)}"

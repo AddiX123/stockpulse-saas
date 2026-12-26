@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { ApiError } from '../api/client';
 import { GoogleSignIn } from '../components/GoogleSignIn';
+import { ApiHealthBanner } from '../components/ApiHealthBanner';
 
 export function Signup() {
   const { signup, user, loading } = useAuth();
@@ -52,6 +53,8 @@ export function Signup() {
             <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Create your workspace</h1>
             <p className="mt-2 text-slate-600">Start with a free account. You can add products and suppliers right away.</p>
           </div>
+          <ApiHealthBanner />
+
           <form className="card space-y-4 p-6" onSubmit={submit}>
             <div>
               <label className="label" htmlFor="org">Company / organization name</label>

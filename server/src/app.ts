@@ -55,14 +55,17 @@ app.get('/api/config', (_req, res) => {
   res.json({ googleClientId: config.googleClientId || null });
 });
 
-app.get('/health', async (_req, res) => {
+const healthHandler = async (_req: express.Request, res: express.Response) => {
   try {
     await pool.query('select 1');
     res.json({ status: 'ok', db: 'ok' });
   } catch {
     res.status(503).json({ status: 'error', db: 'unavailable' });
   }
-});
+};
+
+app.get('/health', healthHandler);
+app.get('/api/health', healthHandler);
 
 app.use((_req, res) => {
   res.status(404).json({ error: { code: 'not_found', message: 'Not found' } });

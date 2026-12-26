@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { ApiError } from '../api/client';
 import { GoogleSignIn } from '../components/GoogleSignIn';
+import { ApiHealthBanner } from '../components/ApiHealthBanner';
 
 export function Login() {
   const { login, user, loading } = useAuth();
@@ -48,6 +49,8 @@ export function Login() {
             <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Sign in</h1>
             <p className="mt-2 text-slate-600">Use your workspace email and password.</p>
           </div>
+          <ApiHealthBanner />
+
           <form className="card space-y-4 p-6" onSubmit={submit}>
             <div>
               <label className="label" htmlFor="email">Email</label>
