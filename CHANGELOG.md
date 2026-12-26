@@ -14,6 +14,7 @@ Keep a Changelog, and this project uses semantic versioning.
 - Fixed Compose `DATABASE_URL` to use `${POSTGRES_PASSWORD}` instead of a placeholder value.
 - Multi-stage server image with production dependency installation and a non-root runtime user.
 - Expanded GitHub Actions pipeline: server tests, web build, Compose validation, image builds, and GHCR publishing on main.
+- Documented the CI/GHCR publishing flow in the production deployment section.
 
 ## [1.0.0] - 2026-12-25
 

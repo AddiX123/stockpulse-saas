@@ -326,6 +326,15 @@ Back up the `pgdata` volume and the `certbot-conf` volume, or use the logical du
 - **Permission denied on Docker:** add the user to the `docker` group and re-login, or run the script with `sudo`.
 - **Certificate already exists:** Certbot keeps the existing certificate until it is due for renewal; rerunning `deploy.sh` is safe.
 
+### 8. CI and published images
+
+The `CI` workflow runs on pull requests and pushes to `main` (and can be run manually with `workflow_dispatch`). It builds and tests the API, builds the web app, validates both Compose files, builds the Docker images, and on `main` publishes:
+
+- `ghcr.io/addix123/stockpulse-server:<sha>` and `ghcr.io/addix123/stockpulse-server:latest`
+- `ghcr.io/addix123/stockpulse-web:<sha>` and `ghcr.io/addix123/stockpulse-web:latest`
+
+`./deploy.sh` builds from the checkout by default. The published images are available if you prefer to run them with your own deployment or an image override; the production Compose file remains the source of truth for services, volumes, and the Nginx/Certbot configuration. Pulling the packages may require `docker login ghcr.io` with a token that has `read:packages`.
+
 ---
 
 ## GitHub Pages (static frontend preview)
