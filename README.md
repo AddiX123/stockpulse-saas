@@ -64,7 +64,7 @@ The public landing page positions StockPulse for product companies and links to 
 | Stock | Atomic stock-in/stock-out/adjustment movements, no-negative-stock enforcement, and a movement ledger. |
 | Alerts | Low-stock filtering, dashboard alerts, and reorder suggestions with estimated order quantities. |
 | Import/export | CSV product/supplier import with validation and summaries; CSV export for catalog and supplier data. |
-| Billing | Stripe and Razorpay webhook endpoints with signature verification and idempotent event storage. |
+| Billing | Stripe Checkout (14-day Pro trial, monthly/annual subscriptions, one-time Lifetime Pro), Customer Portal, and verified Stripe/Razorpay webhooks with idempotent event storage. |
 | UI | Responsive React dashboard, KPI cards, charts, low-stock badges, quick stock modal, products, suppliers, pricing, and SEO pages. |
 | Operations | Docker Compose, production Compose, Nginx reverse proxy, Certbot TLS, and a deploy/renew script. |
 
@@ -235,6 +235,8 @@ StockPulse has four ways to run it. Only the first three include the API and dat
 
 The full application (sign-up/sign-in, products, suppliers, stock movements, dashboard, CSV, webhooks) needs the API. See Local setup for the two-process local run or Local Docker Compose for the single-stack local run; use Production deployment for a public HTTPS host.
 
+In this workspace the running local stack is at **http://localhost:8081** (API on :4000, static SPA on :8082); the standard Docker Compose path publishes on :8080.
+
 ---
 
 ## Production deployment (Ubuntu VPS)
@@ -317,6 +319,21 @@ FREE_PRODUCT_LIMIT=3
 If `STRIPE_SECRET_KEY` or the price IDs are empty, checkout returns `503 billing_not_configured` and `/billing` says payments are not configured; the rest of the app keeps working. The free plan is capped by `FREE_PRODUCT_LIMIT` (default 3).
 
 Stripe Tax: do not enable `automatic_tax` or assume tax is collected until you have an active registration for the customer's jurisdiction. When ready, set a product `tax_code`, price `tax_behavior`, and `automatic_tax` on Checkout Sessions, subscriptions, and invoices.
+
+### Billing details
+
+| Plan | Billing | Price | Access |
+| --- | --- | --- | --- |
+| Free | Free | $0 | Up to 3 active products; core stock movements and low-stock alerts |
+| Pro | Recurring | $39/month or $390/year | 14-day trial; unlimited products/users, suppliers, KPIs |
+| Lifetime Pro | One-time | $299 | Pro features, no recurring charge |
+| Enterprise | Quote | $149/month list | Sales-led; onboarding and support |
+
+Webhook events: `checkout.session.completed` / `async_payment_succeeded` (one-time paid or subscription checkout), `customer.subscription.created/updated/deleted`, `invoice.paid`, `charge.refunded`, `charge.dispute.created`. One-time payments grant `lifetime_pro`; refunds revoke it; disputes set `past_due` for review. Events are idempotent and ordered by Stripe event creation time.
+
+Entitlements: Pro/enterprise in `active`, `trial`, or `past_due` within 7 days gets full access; `canceled`, `unpaid`, or `incomplete` past grace is read-only (403 `read_only_plan`); free writes stop at the product cap (402 `plan_limit_exceeded`); lifetime Pro has full access until refunded.
+
+The `/billing` page is the in-app plan/portal surface; `/pricing` is the public marketing page with owner checkout CTAs. If `STRIPE_SECRET_KEY` or the price IDs are empty, checkout returns 503 and the app stays usable.
 
 The Stripe/Razorpay values must come from your payment dashboards. The production Compose file derives `APP_ORIGIN` as `https://$DOMAIN`, sets `COOKIE_SECURE=true`, and sets `TRUST_PROXY=true` because Nginx is the only public entry point; the root `.env` `APP_ORIGIN`/`COOKIE_SECURE` values are for local Compose only. Leave `TRUST_PROXY` false if the API is ever reachable directly, otherwise clients can spoof `X-Forwarded-For` to evade rate limits.
 
@@ -424,7 +441,7 @@ The latest release is [v1.0.0](https://github.com/AddiX123/stockpulse-saas/relea
 - **Source:** tagged repository archive with the application, schema, seed data, and deployment files.
 - **Web bundle:** production React build output.
 - **Server bundle:** compiled TypeScript API and runtime metadata.
-- **Checks:** backend build, 30/30 tests, and frontend production build.
+- **Checks:** backend build, 54/54 tests, and frontend production build.
 
 Container images are built by Docker/CI on a Docker-enabled host, or by GitHub Actions when the workflow is enabled; this source release does not claim prebuilt registry images.
 
