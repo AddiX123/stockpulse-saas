@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api } from '../api/client';
+import { api, STATIC_PREVIEW } from '../api/client';
 
 type HealthState = { checking: boolean; ok: boolean; message?: string };
 
@@ -21,8 +21,20 @@ export function ApiHealthBanner() {
   }, []);
 
   useEffect(() => {
-    void check();
+    if (!STATIC_PREVIEW) void check();
   }, [check]);
+
+  if (STATIC_PREVIEW) {
+    return (
+      <div role="alert" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+        <p className="font-semibold">Static preview — sign-up and sign-in are unavailable.</p>
+        <p className="mt-1">
+          GitHub Pages only hosts the frontend. Connect the deployed API (for example, the Render service) to enable
+          accounts and data.
+        </p>
+      </div>
+    );
+  }
 
   if (state.checking || state.ok) return null;
 

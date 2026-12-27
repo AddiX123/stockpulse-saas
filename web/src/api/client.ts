@@ -16,10 +16,14 @@ import type {
 } from './types';
 
 const runtimeConfig = (
-  window as Window & { __STOCKPULSE_CONFIG__?: { apiBase?: string } }
+  window as Window & {
+    __STOCKPULSE_CONFIG__?: { apiBase?: string; staticPreview?: boolean };
+  }
 ).__STOCKPULSE_CONFIG__;
-export const API_BASE =
-  runtimeConfig?.apiBase || import.meta.env.VITE_API_BASE || '/api';
+export const STATIC_PREVIEW = runtimeConfig?.staticPreview === true;
+export const API_BASE = STATIC_PREVIEW
+  ? ''
+  : (runtimeConfig?.apiBase || import.meta.env.VITE_API_BASE || '/api');
 
 export class ApiError extends Error {
   status: number;
@@ -39,6 +43,16 @@ type Options = RequestInit & { json?: unknown };
 const API_TIMEOUT_MS = 10_000;
 
 async function apiFetch<T>(path: string, options: Options = {}): Promise<T> {
+  if (STATIC_PREVIEW) {
+    return Promise.reject(
+      new ApiError(
+        0,
+        'api_static_preview',
+        'GitHub Pages is a static preview. Sign-up and sign-in need the hosted API.',
+      ),
+    );
+  }
+
   const headers = new Headers(options.headers);
   if (options.json !== undefined) {
     headers.set('Content-Type', 'application/json');
