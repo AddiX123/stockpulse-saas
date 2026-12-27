@@ -87,4 +87,50 @@ describe('CSV import/export', () => {
     expect(res.status).toBe(422);
     expect(res.body.error.code).toBe('csv_missing_columns');
   });
+
+  it('neutralises spreadsheet formulas and forces a download on export', async () => {
+    const agent = await registerOrg(app, 'Acme', 'owner@acme.test');
+
+    const formulaProduct = await agent
+      .post('/api/products')
+      .set('Origin', 'http://localhost:5173')
+      .send({
+        sku: 'EVIL-01',
+        name: "=HYPERLINK('http://x.test','click')",
+        costPrice: '1.00',
+        sellingPrice: '2.00',
+        reorderPoint: 0,
+      });
+    expect(formulaProduct.status).toBe(201);
+
+    const supplier = await agent
+      .post('/api/suppliers')
+      .set('Origin', 'http://localhost:5173')
+      .send({ name: '@SUM(1+1)' });
+    expect(supplier.status).toBe(201);
+
+    const withSupplier = await agent
+      .post('/api/products')
+      .set('Origin', 'http://localhost:5173')
+      .send({
+        sku: 'EVIL-02',
+        name: 'Normal name',
+        costPrice: '1.00',
+        sellingPrice: '2.00',
+        reorderPoint: 0,
+        supplierId: supplier.body.id,
+      });
+    expect(withSupplier.status).toBe(201);
+
+    const res = await agent.get('/api/products/export.csv');
+    expect(res.status).toBe(200);
+    expect(res.headers['content-disposition']).toContain('attachment');
+    expect(res.headers['content-disposition']).toContain('products.csv');
+
+    // Formula-leading text is prefixed so Excel/Sheets treats it as text.
+    expect(res.text).toContain("'=HYPERLINK");
+    expect(res.text).toContain("'@SUM(1+1)");
+    // Ordinary values are exported unchanged.
+    expect(res.text).toContain('Normal name');
+  });
 });
