@@ -3,6 +3,8 @@ import { requireAuth, requireOwner } from '../auth/middleware.js';
 import { parseBody } from '../http/validate.js';
 import { listLowStock } from '../dashboard/service.js';
 import { addStockMovement, stockMovementSchema } from '../movements/service.js';
+import { config } from '../config.js';
+import { assertCanWrite, getOrgBilling, hasProAccess } from '../billing/entitlements.js';
 import {
   createProduct,
   getProductDetail,
@@ -42,7 +44,10 @@ productsRouter.post('/import', requireOwner, async (req, res, next) => {
     if (typeof csv !== 'string') {
       throw new Error('Expected a raw CSV body with Content-Type: text/csv');
     }
-    res.status(201).json(await importProductsCsv(req.user!.org_id, csv));
+    const org = await getOrgBilling(req.user!.org_id);
+    assertCanWrite(org);
+    const maxProducts = hasProAccess(org) ? Number.POSITIVE_INFINITY : config.freeProductLimit;
+    res.status(201).json(await importProductsCsv(req.user!.org_id, csv, maxProducts));
   } catch (err) {
     next(err);
   }

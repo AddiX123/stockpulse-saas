@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, money } from '../api/client';
-import type { DashboardSummary, LowStockItem, Product } from '../api/types';
+import type { BillingStatus, DashboardSummary, LowStockItem, Product } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { StockChart } from '../components/StockChart';
 import { StockModal } from '../components/StockModal';
@@ -22,6 +22,14 @@ export function Dashboard() {
   const [stockOpen, setStockOpen] = useState(false);
   const [stockProduct, setStockProduct] = useState<string | undefined>();
   const [stockType, setStockType] = useState<StockType>('IN');
+  const [billing, setBilling] = useState<BillingStatus | null>(null);
+
+  useEffect(() => {
+    api.billing
+      .status()
+      .then(setBilling)
+      .catch(() => setBilling(null));
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -69,6 +77,56 @@ export function Dashboard() {
       {!owner && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           Staff can view inventory and alerts. Stock adjustments and product changes require an owner.
+        </div>
+      )}
+
+      {billing && (billing.status === 'past_due' || billing.status === 'canceled' || billing.status === 'unpaid' || billing.status === 'incomplete') && (
+        <div className="flex flex-col gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900 sm:flex-row sm:items-center sm:justify-between">
+          <span>
+            <strong className="font-semibold">Your plan is not active.</strong>{' '}
+            Update your payment method to keep editing products and stock.
+          </span>
+          <Link to="/billing" className="font-semibold underline">
+            Manage billing
+          </Link>
+        </div>
+      )}
+
+      {billing?.status === 'trial' &&
+        billing.trialEndsAt !== null &&
+        Math.max(0, Math.ceil((new Date(billing.trialEndsAt).getTime() - Date.now()) / 86_400_000)) <= 7 && (
+          <div className="flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+            <span>
+              <strong className="font-semibold">Your Pro trial is ending soon.</strong>{' '}
+              Add a payment method to keep unlimited products.
+            </span>
+            <Link to="/billing" className="font-semibold underline">
+              Choose a plan
+            </Link>
+          </div>
+        )}
+
+      {billing?.plan === 'free' && summary && billing.limits.products.max !== null &&
+        summary.totalProducts >= billing.limits.products.max && (
+          <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 sm:flex-row sm:items-center sm:justify-between">
+            <span>
+              <strong className="font-semibold">Free plan limit reached.</strong> You are using{' '}
+              {summary.totalProducts} of {billing.limits.products.max} products.
+            </span>
+            <Link to="/billing" className="font-semibold text-brand-700 underline">
+              Upgrade
+            </Link>
+          </div>
+        )}
+
+      {!loading && summary?.totalProducts === 0 && (
+        <div className="card p-5">
+          <h2 className="text-base font-semibold text-slate-900">Get started in 3 steps</h2>
+          <ol className="mt-2 grid gap-2 text-sm text-slate-700 sm:grid-cols-3">
+            <li>1. <Link to="/products" className="font-medium text-brand-700 underline">Add your first product</Link></li>
+            <li>2. <Link to="/suppliers" className="font-medium text-brand-700 underline">Add a supplier</Link></li>
+            <li>3. Record a stock-in from the quick action above.</li>
+          </ol>
         </div>
       )}
 

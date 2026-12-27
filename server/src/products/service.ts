@@ -48,7 +48,10 @@ async function assertSupplierInOrg(orgId: string, supplierId: string | null | un
   }
 }
 
+import { assertProductLimit } from '../billing/entitlements.js';
+
 export async function createProduct(orgId: string, input: ProductInput) {
+  await assertProductLimit(orgId);
   await assertSupplierInOrg(orgId, input.supplierId);
 
   try {

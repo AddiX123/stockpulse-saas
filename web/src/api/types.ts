@@ -111,6 +111,19 @@ export type SupplierPatch = Partial<
   Pick<Supplier, 'name' | 'contactEmail' | 'leadTimeDays' | 'active'>
 >;
 
+export type BillingStatus = {
+  plan: 'free' | 'pro' | 'enterprise';
+  status: 'trial' | 'active' | 'past_due' | 'incomplete' | 'unpaid' | 'canceled';
+  lifetimePro: boolean;
+  trialEndsAt: string | null;
+  currentPeriodEnd: string | null;
+  pastDueSince: string | null;
+  billingConfigured: boolean;
+  hasCustomer: boolean;
+  canManageBilling: boolean;
+  limits: { products: { used: number; max: number | null } };
+};
+
 export type PaginatedSuppliers = {
   items: Supplier[];
   total: number;

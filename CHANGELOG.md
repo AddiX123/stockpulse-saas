@@ -18,6 +18,14 @@ Keep a Changelog, and this project uses semantic versioning.
 - Show an API-unreachable banner with the API URL and a Retry action on sign-in/sign-up, and classify network/non-JSON responses with actionable errors instead of a generic signup failure.
 - Stopped the Pages build from embedding the unresolvable `api.stockpulse.app` default; the static preview now has no API base and explains the limitation.
 
+### Added
+
+- Stripe Checkout for Pro monthly/annual, a contact-sales Enterprise path, and one-time Lifetime Pro; 14-day trials on recurring subscriptions.
+- A `/billing` page with plan/trial/renewal status, plan comparison, Stripe Customer Portal links, and owner-only actions; dashboard trial-expiry, past-due, free-limit, and onboarding banners.
+- Stripe webhook handling for subscription lifecycle, invoice payment, refunds, and disputes, with idempotency, event ordering, lifetime revocation on refund, and stale-event protection.
+- Server-side free-plan product limits (default 3) on product create and CSV import, with 402/403 errors.
+- Billing docs, `.env.example`/production Compose variables, and deployment instructions for test-mode checkouts, webhooks, and test cards.
+
 ### Fixed
 
 - Fixed the products page re-fetching the catalog in a request loop (the loader was a new function on every render and was an effect dependency), which could exhaust the API rate limit and leave the table stuck on "Loading products…".

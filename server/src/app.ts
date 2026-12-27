@@ -11,6 +11,7 @@ import { suppliersRouter } from './suppliers/routes.js';
 import { dashboardRouter } from './dashboard/routes.js';
 import { reorderRouter } from './reorder/routes.js';
 import { webhooksRouter } from './webhooks/routes.js';
+import { billingRouter } from './billing/routes.js';
 import { HttpError } from './http/errors.js';
 
 export const app = express();
@@ -55,6 +56,7 @@ app.use('/api/products', productsRouter);
 app.use('/api/suppliers', suppliersRouter);
 app.use('/api/dashboard', dashboardRouter);
 app.use('/api/reorder', reorderRouter);
+app.use('/api/billing', billingRouter);
 app.use('/api/webhooks', webhooksRouter);
 
 app.get('/api/config', (_req, res) => {

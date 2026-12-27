@@ -1,5 +1,6 @@
 import type {
   AuthResponse,
+  BillingStatus,
   DashboardSummary,
   ImportResult,
   LowStockItem,
@@ -108,6 +109,12 @@ export const api = {
   health: () => apiFetch<{ status: string; db: string }>('/health'),
   googleLogin: (credential: string) =>
     apiFetch<AuthResponse>('/auth/google', { method: 'POST', json: { credential } }),
+  billing: {
+    status: () => apiFetch<BillingStatus>('/billing/status'),
+    checkout: (plan: 'pro' | 'enterprise' | 'lifetime', interval?: 'monthly' | 'annual') =>
+      apiFetch<{ url: string }>('/billing/checkout', { method: 'POST', json: { plan, interval } }),
+    portal: () => apiFetch<{ url: string }>('/billing/portal', { method: 'POST' }),
+  },
 
   products: {
     list: (params: { search?: string; lowStock?: boolean; includeInactive?: boolean; limit?: number; offset?: number } = {}) => {
