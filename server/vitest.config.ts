@@ -14,6 +14,8 @@ export default defineConfig({
       STRIPE_PRICE_ENTERPRISE_MONTHLY: 'price_test_ent_monthly',
       STRIPE_PRICE_ENTERPRISE_ANNUAL: 'price_test_ent_annual',
       STRIPE_LIFETIME_PRICE_ID: 'price_test_lifetime',
+      CORS_ORIGINS: 'https://addix123.github.io',
+      COOKIE_SAMESITE: 'lax',
       DATABASE_URL:
         process.env.DATABASE_URL ??
         'postgres://inventory:inventory@localhost:5432/stockpulse_test',

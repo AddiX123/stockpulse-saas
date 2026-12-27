@@ -29,10 +29,27 @@ app.use('/api/products/import', express.text({ type: ['text/csv', 'text/plain'],
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
 
+const allowedOrigins = new Set([config.appOrigin, ...config.corsOrigins]);
+
+app.use((req, res, next) => {
+  const origin = req.get('origin');
+  if (origin && allowedOrigins.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  }
+  if (req.method === 'OPTIONS') return res.status(204).end();
+  next();
+});
+
 app.use('/api', (req, res, next) => {
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return next();
+  // Webhooks are authenticated by signature, not by browser origin.
+  if (req.originalUrl.startsWith('/api/webhooks/')) return next();
   const origin = req.get('origin');
-  if (origin && origin !== config.appOrigin) {
+  if (origin && !allowedOrigins.has(origin)) {
     return res.status(403).json({ error: { code: 'bad_origin', message: 'Invalid origin' } });
   }
   next();

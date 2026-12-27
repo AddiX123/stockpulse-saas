@@ -1,0 +1,54 @@
+services:
+  - type: web
+    name: stockpulse-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: stockpulse-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: APP_ORIGIN
+        value: https://addix123.github.io
+      - key: CORS_ORIGINS
+        value: https://addix123.github.io
+      - key: COOKIE_SAMESITE
+        value: none
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: TRUST_PROXY
+        value: "true"
+      - key: FREE_PRODUCT_LIMIT
+        value: "3"
+      # Fill these in the Render dashboard; they are secrets and must not be
+      # committed. The app refuses to start if either webhook secret is empty.
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      # Optional: leave empty to disable self-serve checkout.
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_PRICE_PRO_MONTHLY
+        sync: false
+      - key: STRIPE_PRICE_PRO_ANNUAL
+        sync: false
+      - key: STRIPE_PRICE_ENTERPRISE_MONTHLY
+        sync: false
+      - key: STRIPE_PRICE_ENTERPRISE_ANNUAL
+        sync: false
+      - key: STRIPE_LIFETIME_PRICE_ID
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+
+databases:
+  - name: stockpulse-db
+    plan: free
+    postgresMajorVersion: "16"

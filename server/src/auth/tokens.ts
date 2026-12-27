@@ -6,7 +6,7 @@ import type { AuthUser } from './middleware.js';
 const cookieOptions = {
   httpOnly: true,
   secure: config.cookieSecure,
-  sameSite: 'lax' as const,
+  sameSite: config.cookieSameSite,
   path: '/',
   maxAge: config.sessionTtlDays * 24 * 60 * 60 * 1000,
 };

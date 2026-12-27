@@ -434,6 +434,41 @@ To point the frontend at a separate API without rebuilding, edit `web/public/con
 
 ---
 
+## Hosting the API and pointing Pages at it
+
+GitHub Pages cannot run the API. For a full-stack public app, host the API and PostgreSQL on a platform that supports Docker and persistent Postgres (Render is preconfigured in `render.yaml`; Fly, Railway, or a VPS also work). The Pages site stays static and calls the API cross-origin.
+
+1. Deploy the API from the root `Dockerfile` to Render/Fly/Railway, and create a Postgres database in the same region. Expose the internal connection string as `DATABASE_URL`.
+2. Set at least:
+
+```
+JWT_SECRET=            # auto-generate is fine
+APP_ORIGIN=https://addix123.github.io
+CORS_ORIGINS=https://addix123.github.io
+COOKIE_SAMESITE=none
+COOKIE_SECURE=true
+TRUST_PROXY=true
+STRIPE_WEBHOOK_SECRET=   # strong value, even if Stripe is unused
+RAZORPAY_WEBHOOK_SECRET= # strong value, even if Razorpay is unused
+```
+
+Optional Stripe keys/price IDs enable checkout. `COOKIE_SAMESITE=none` requires `COOKIE_SECURE=true` by config validation.
+
+3. Note the API URL (for Render, `https://<service>.onrender.com`). `GET /api/health` should return `{"status":"ok","db":"ok"}`.
+4. Point the Pages build at the API and redeploy:
+
+```
+API_BASE=https://stockpulse-api.onrender.com ./scripts/deploy-pages.sh
+```
+
+The build inlines `API_BASE`; the site uses credentialed fetches. Do not put secrets in the Pages build.
+5. Register the Stripe webhook at `https://<api>/api/webhooks/stripe` with the events listed above, and store its signing secret in the API's `STRIPE_WEBHOOK_SECRET`.
+6. Sign up on the Pages site, then check `/api/health` and a login. If login fails, verify the exact Pages origin is in `CORS_ORIGINS`, `COOKIE_SAMESITE=none` with `COOKIE_SECURE=true`, and the API is not serving the web build.
+
+Free tiers may sleep, so the first request can take seconds. This section covers a hosted API; the GitHub Pages site alone remains a static preview.
+
+---
+
 ## Release
 
 The latest release is [v1.0.0](https://github.com/AddiX123/stockpulse-saas/releases/latest). It includes source archives, built frontend/server bundles, and checksums.
