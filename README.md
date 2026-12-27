@@ -291,6 +291,33 @@ openssl rand -hex 32   # JWT_SECRET (at least 32 chars)
 
 Set `GOOGLE_CLIENT_ID` only if you want the Google button in production; it is a public OAuth client ID, not a secret.
 
+### Stripe billing setup
+
+StockPulse uses Stripe Checkout (hosted), Stripe Billing, and Stripe webhooks. Card numbers never touch the application.
+
+1. In Stripe test mode, create products and prices: Pro monthly/annual, Enterprise monthly/annual (only if you enable self-serve), and a one-time Lifetime Pro price. Note the price IDs.
+2. Set the Stripe values in `.env` (test keys first):
+
+```dotenv
+STRIPE_SECRET_KEY=<your-stripe-secret-key>
+STRIPE_PRICE_PRO_MONTHLY=price_...
+STRIPE_PRICE_PRO_ANNUAL=price_...
+STRIPE_PRICE_ENTERPRISE_MONTHLY=price_...
+STRIPE_PRICE_ENTERPRISE_ANNUAL=price_...
+STRIPE_LIFETIME_PRICE_ID=price_...
+FREE_PRODUCT_LIMIT=3
+```
+
+3. Add a webhook endpoint in Stripe (Developers -> Webhooks): `https://$DOMAIN/api/webhooks/stripe`. Subscribe to:
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `charge.refunded`, `charge.dispute.created`.
+   Copy the signing secret into `STRIPE_WEBHOOK_SECRET` and re-run `./deploy.sh`.
+4. Open `https://$DOMAIN/billing`, choose Pro, and pay with card `4242 4242 4242 4242` (any future expiry, any CVC). Use `4000 0000 0000 0002` to test a decline. Use Stripe test clocks or the CLI to exercise trial expiry and failed payments.
+5. For local development, run `stripe listen --forward-to localhost:4000/api/webhooks/stripe` and use the printed `whsec_...` as `STRIPE_WEBHOOK_SECRET`.
+
+If `STRIPE_SECRET_KEY` or the price IDs are empty, checkout returns `503 billing_not_configured` and `/billing` says payments are not configured; the rest of the app keeps working. The free plan is capped by `FREE_PRODUCT_LIMIT` (default 3).
+
+Stripe Tax: do not enable `automatic_tax` or assume tax is collected until you have an active registration for the customer's jurisdiction. When ready, set a product `tax_code`, price `tax_behavior`, and `automatic_tax` on Checkout Sessions, subscriptions, and invoices.
+
 The Stripe/Razorpay values must come from your payment dashboards. The production Compose file derives `APP_ORIGIN` as `https://$DOMAIN`, sets `COOKIE_SECURE=true`, and sets `TRUST_PROXY=true` because Nginx is the only public entry point; the root `.env` `APP_ORIGIN`/`COOKIE_SECURE` values are for local Compose only. Leave `TRUST_PROXY` false if the API is ever reachable directly, otherwise clients can spoof `X-Forwarded-For` to evade rate limits.
 
 ### 4. Deploy

@@ -6,6 +6,7 @@ const navItems = [
   { to: '/dashboard', label: 'Dashboard', icon: '▦' },
   { to: '/products', label: 'Products', icon: '▤' },
   { to: '/suppliers', label: 'Suppliers', icon: '✉' },
+  { to: '/billing', label: 'Billing', icon: '◆' },
 ];
 
 function planLabel(tier: string) {
