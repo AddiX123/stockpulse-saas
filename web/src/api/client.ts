@@ -20,10 +20,25 @@ const runtimeConfig = (
     __STOCKPULSE_CONFIG__?: { apiBase?: string; staticPreview?: boolean };
   }
 ).__STOCKPULSE_CONFIG__;
-export const STATIC_PREVIEW = runtimeConfig?.staticPreview === true;
-export const API_BASE = STATIC_PREVIEW
-  ? ''
-  : (runtimeConfig?.apiBase || import.meta.env.VITE_API_BASE || '/api');
+const queryApi = new URLSearchParams(window.location.search).get('api') ?? '';
+const storedApi = (() => {
+  try {
+    return localStorage.getItem('stockpulse_api_base') ?? '';
+  } catch {
+    return '';
+  }
+})();
+const configuredApi =
+  queryApi || storedApi || runtimeConfig?.apiBase || import.meta.env.VITE_API_BASE || '';
+
+const configuredBase = configuredApi.replace(/\/+$/, '');
+export const API_SETUP_REQUIRED = runtimeConfig?.staticPreview === true && !configuredApi;
+export const STATIC_PREVIEW = runtimeConfig?.staticPreview === true && !configuredApi;
+export const API_BASE = configuredApi
+  ? (configuredBase.endsWith('/api') ? configuredBase : `${configuredBase}/api`)
+  : STATIC_PREVIEW
+    ? ''
+    : '/api';
 
 export class ApiError extends Error {
   status: number;
