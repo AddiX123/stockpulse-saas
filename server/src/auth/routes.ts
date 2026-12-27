@@ -125,7 +125,7 @@ authRouter.post('/logout', (_req, res) => {
   res.clearCookie(config.cookieName, {
     httpOnly: true,
     secure: config.cookieSecure,
-    sameSite: 'lax',
+    sameSite: config.cookieSameSite,
     path: '/',
   });
   res.status(204).send();

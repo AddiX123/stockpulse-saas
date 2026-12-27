@@ -25,6 +25,7 @@ Keep a Changelog, and this project uses semantic versioning.
 - Stripe webhook handling for subscription lifecycle, invoice payment, refunds, and disputes, with idempotency, event ordering, lifetime revocation on refund, and stale-event protection.
 - Server-side free-plan product limits (default 3) on product create and CSV import, with 402/403 errors.
 - Billing docs, `.env.example`/production Compose variables, and deployment instructions for test-mode checkouts, webhooks, and test cards.
+- Cross-origin support for a GitHub Pages frontend plus a separate API: configurable CORS origins, credentialed preflight, and `SameSite=None` cookies when HTTPS is enabled; root Docker image and Render config for a hosted API/Postgres.
 
 ### Fixed
 

@@ -30,6 +30,14 @@ const schema = z.object({
   // and one shared rate-limit bucket is used for all tenants. Leave false when
   // the app is reachable directly so clients cannot spoof X-Forwarded-For.
   TRUST_PROXY: z.string().default('false').transform((v) => v === 'true'),
+  CORS_ORIGINS: z
+    .string()
+    .default('')
+    .transform((v) => v.split(',').map((s) => s.trim()).filter(Boolean)),
+  COOKIE_SAMESITE: z.enum(['lax', 'none', 'strict']).default('lax'),
+}).refine((v) => v.COOKIE_SAMESITE !== 'none' || v.COOKIE_SECURE, {
+  message: 'COOKIE_SAMESITE=none requires COOKIE_SECURE=true',
+  path: ['COOKIE_SAMESITE'],
 });
 
 const parsed = schema.parse(process.env);
@@ -60,4 +68,6 @@ export const config = {
   freeProductLimit: parsed.FREE_PRODUCT_LIMIT,
   nodeEnv: parsed.NODE_ENV,
   appOrigin: parsed.APP_ORIGIN,
+  corsOrigins: parsed.CORS_ORIGINS,
+  cookieSameSite: parsed.COOKIE_SAMESITE,
 };

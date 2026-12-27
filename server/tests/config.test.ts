@@ -20,6 +20,9 @@ async function loadConfig(env: Record<string, string | undefined>) {
 
 afterEach(() => {
   delete process.env.TRUST_PROXY;
+  delete process.env.CORS_ORIGINS;
+  delete process.env.COOKIE_SAMESITE;
+  delete process.env.COOKIE_SECURE;
 });
 
 describe('runtime configuration', () => {
@@ -31,6 +34,20 @@ describe('runtime configuration', () => {
   it('enables single-hop proxy trust when explicitly configured', async () => {
     const config = await loadConfig({ TRUST_PROXY: 'true' });
     expect(config.trustProxy).toBe(true);
+  });
+
+  it('parses comma-separated CORS origins', async () => {
+    const config = await loadConfig({ CORS_ORIGINS: ' https://a.test , https://b.test ' });
+    expect(config.corsOrigins).toEqual(['https://a.test', 'https://b.test']);
+  });
+
+  it('rejects SameSite=None without Secure cookies', async () => {
+    await expect(loadConfig({ COOKIE_SAMESITE: 'none', COOKIE_SECURE: 'false' })).rejects.toThrow();
+  });
+
+  it('allows SameSite=None with Secure cookies', async () => {
+    const config = await loadConfig({ COOKIE_SAMESITE: 'none', COOKIE_SECURE: 'true' });
+    expect(config.cookieSameSite).toBe('none');
   });
 
   it('makes the Express app trust one hop only when enabled', async () => {
