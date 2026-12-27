@@ -18,6 +18,11 @@ const schema = z.object({
   OPENAI_API_KEY: z.string().optional(),
   OPENAI_MODEL: z.string().default('gpt-4o-mini'),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
+  // Behind a reverse proxy (Nginx in the VPS/deploy setups) the app must trust
+  // exactly one hop, otherwise every request looks like it comes from the proxy
+  // and one shared rate-limit bucket is used for all tenants. Leave false when
+  // the app is reachable directly so clients cannot spoof X-Forwarded-For.
+  TRUST_PROXY: z.string().default('false').transform((v) => v === 'true'),
 });
 
 const parsed = schema.parse(process.env);
@@ -34,6 +39,7 @@ export const config = {
   openAiApiKey: parsed.OPENAI_API_KEY,
   openAiModel: parsed.OPENAI_MODEL,
   rateLimitMax: parsed.RATE_LIMIT_MAX,
+  trustProxy: parsed.TRUST_PROXY,
   jwtSecret: parsed.JWT_SECRET,
   jwtExpiresIn: parsed.JWT_EXPIRES_IN,
   stripeWebhookSecret: parsed.STRIPE_WEBHOOK_SECRET,

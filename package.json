@@ -1,7 +1,7 @@
 {
   "name": "stockpulse-saas",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "scripts": {
     "dev": "npm --prefix server run dev",
     "dev:web": "npm --prefix web run dev",

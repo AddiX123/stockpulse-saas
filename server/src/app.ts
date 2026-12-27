@@ -15,6 +15,12 @@ import { HttpError } from './http/errors.js';
 
 export const app = express();
 
+// The deployment edge is a single reverse proxy in front of the API. Trusting
+// one hop makes express-rate-limit key on the real client IP instead of the
+// proxy's, so tenants do not share a limiter. Direct (non-proxied) deployments
+// leave this false to keep X-Forwarded-For unspoofable.
+app.set('trust proxy', config.trustProxy ? 1 : false);
+
 app.use(helmet());
 app.use('/api/webhooks/stripe', express.raw({ type: 'application/json', limit: '1mb' }));
 app.use('/api/webhooks/razorpay', express.raw({ type: 'application/json', limit: '1mb' }));

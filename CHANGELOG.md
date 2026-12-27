@@ -21,6 +21,13 @@ Keep a Changelog, and this project uses semantic versioning.
 ### Fixed
 
 - Fixed the products page re-fetching the catalog in a request loop (the loader was a new function on every render and was an effect dependency), which could exhaust the API rate limit and leave the table stuck on "Loading products…".
+- Upgraded `zod` to 4.6.7 and `react-router-dom` to 7.18.8, clearing high-severity advisories for memory exhaustion, open redirects, constructor injection, and ReDoS.
+- Neutralised spreadsheet formula injection in CSV exports (`=`, `+`, `-`, `@`, TAB, and CR leading text is prefixed) and added `Content-Disposition: attachment` so exports download instead of rendering.
+- Added a Content-Security-Policy that permits Google Identity Services while locking every other source to the app origin; the frontend image serves it on the document and cached assets.
+- Raised the Nginx body limit to 5 MB so the 2 MB CSV import is not rejected with 413 before reaching the API.
+- Trust one proxy hop in production (`TRUST_PROXY=true`) so rate limits key on the client IP instead of the Nginx IP; the default stays false for direct exposure so `X-Forwarded-For` cannot be spoofed.
+- Set all package versions to 1.0.0 to match the published release.
+- Added regression tests for formula escaping, export headers, proxy-trust parsing, and app wiring.
 
 ## [1.0.0] - 2026-12-25
 
