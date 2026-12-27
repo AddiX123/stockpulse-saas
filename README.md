@@ -291,7 +291,7 @@ openssl rand -hex 32   # JWT_SECRET (at least 32 chars)
 
 Set `GOOGLE_CLIENT_ID` only if you want the Google button in production; it is a public OAuth client ID, not a secret.
 
-The Stripe/Razorpay values must come from your payment dashboards. The production Compose file derives `APP_ORIGIN` as `https://$DOMAIN` and sets `COOKIE_SECURE=true`; the root `.env` `APP_ORIGIN`/`COOKIE_SECURE` values are for local Compose only.
+The Stripe/Razorpay values must come from your payment dashboards. The production Compose file derives `APP_ORIGIN` as `https://$DOMAIN`, sets `COOKIE_SECURE=true`, and sets `TRUST_PROXY=true` because Nginx is the only public entry point; the root `.env` `APP_ORIGIN`/`COOKIE_SECURE` values are for local Compose only. Leave `TRUST_PROXY` false if the API is ever reachable directly, otherwise clients can spoof `X-Forwarded-For` to evade rate limits.
 
 ### 4. Deploy
 

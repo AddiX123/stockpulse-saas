@@ -15,6 +15,17 @@ const CSV_COLUMNS = [
   'active',
 ] as const;
 
+/**
+ * Spreadsheet formula injection: a cell that opens with =, +, -, @, tab or CR
+ * is executed as a formula when the CSV is opened in Excel/Sheets. Prefix such
+ * text fields with an apostrophe so the consumer treats them as literal text.
+ */
+const FORMULA_LEAD = /^[=+\-@\t\r]/;
+
+function csvSafe(value: string): string {
+  return FORMULA_LEAD.test(value) ? `'${value}` : value;
+}
+
 const rowSchema = z.object({
   sku: z.string().trim().min(1).max(64).regex(/^[A-Za-z0-9._-]+$/, 'Invalid SKU'),
   name: z.string().trim().min(1).max(200),
@@ -46,11 +57,11 @@ export async function exportProductsCsv(orgId: string): Promise<string> {
 
   const rows = result.rows.map((row) => ({
     sku: row.sku,
-    name: row.name,
+    name: csvSafe(row.name),
     costPrice: row.cost_price,
     sellingPrice: row.selling_price,
     reorderPoint: row.reorder_point,
-    supplierName: row.supplier_name ?? '',
+    supplierName: csvSafe(row.supplier_name ?? ''),
     leadTimeDays: row.supplier_lead_time_days ?? '',
     active: row.active ? 'true' : 'false',
   }));

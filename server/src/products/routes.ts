@@ -27,7 +27,10 @@ productsRouter.get('/low-stock', async (req, res, next) => {
 productsRouter.get('/export.csv', async (req, res, next) => {
   try {
     const csv = await exportProductsCsv(req.user!.org_id);
-    res.type('text/csv').send(csv);
+    res
+      .type('text/csv')
+      .set('Content-Disposition', 'attachment; filename="products.csv"')
+      .send(csv);
   } catch (err) {
     next(err);
   }
