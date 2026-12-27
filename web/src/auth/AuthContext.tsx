@@ -48,6 +48,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     try {
+      // Stop Google Identity Services from silently signing the user back in
+      // after an explicit logout (especially relevant if auto-select is enabled).
+      window.google?.accounts?.id?.disableAutoSelect?.();
       await api.logout();
     } finally {
       setUser(null);

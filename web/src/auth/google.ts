@@ -11,6 +11,7 @@ type GoogleAccountsId = {
     cancel_on_tap_outside?: boolean;
   }) => void;
   renderButton: (element: HTMLElement, options: Record<string, unknown>) => void;
+  disableAutoSelect: () => void;
 };
 
 type GoogleApi = {
