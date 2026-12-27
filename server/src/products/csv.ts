@@ -90,7 +90,11 @@ async function resolveSupplier(
   return created.rows[0].id;
 }
 
-export async function importProductsCsv(orgId: string, csvText: string) {
+export async function importProductsCsv(
+  orgId: string,
+  csvText: string,
+  maxProducts: number = Number.POSITIVE_INFINITY,
+) {
   let records: Record<string, string>[];
   try {
     records = parse(csvText, {
@@ -132,6 +136,29 @@ export async function importProductsCsv(orgId: string, csvText: string) {
   }
 
   const imported = await transaction(async (client) => {
+    if (maxProducts !== Number.POSITIVE_INFINITY) {
+      const existing = await client.query<{ sku: string }>(
+        'select sku from products where org_id = $1',
+        [orgId],
+      );
+      const existingSkus = new Set(existing.rows.map((row) => row.sku.toUpperCase()));
+      const incoming = new Set(valid.map((row) => row.data.sku.toUpperCase()));
+      const inserts = [...incoming].filter((sku) => !existingSkus.has(sku)).length;
+      const current = await client.query<{ count: number }>(
+        'select count(*)::int as count from products where org_id = $1 and active',
+        [orgId],
+      );
+
+      if (current.rows[0].count + inserts > maxProducts) {
+        throw new HttpError(
+          402,
+          'plan_limit_exceeded',
+          `The free plan is limited to ${maxProducts} products. Upgrade to continue.`,
+          { limit: maxProducts },
+        );
+      }
+    }
+
     let insertedCount = 0;
     let updatedCount = 0;
 
