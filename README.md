@@ -448,11 +448,11 @@ CORS_ORIGINS=https://addix123.github.io
 COOKIE_SAMESITE=none
 COOKIE_SECURE=true
 TRUST_PROXY=true
-STRIPE_WEBHOOK_SECRET=   # strong value, even if Stripe is unused
-RAZORPAY_WEBHOOK_SECRET= # strong value, even if Razorpay is unused
+STRIPE_WEBHOOK_SECRET=   # only if using Stripe
+RAZORPAY_WEBHOOK_SECRET= # only if using Razorpay
 ```
 
-Optional Stripe keys/price IDs enable checkout. `COOKIE_SAMESITE=none` requires `COOKIE_SECURE=true` by config validation.
+Leave both blank if you are not using that payment provider; the app starts and those endpoints return 503. Optional Stripe keys/price IDs enable checkout. `COOKIE_SAMESITE=none` requires `COOKIE_SECURE=true` by config validation.
 
 3. Note the API URL (for Render, `https://<service>.onrender.com`). `GET /api/health` should return `{"status":"ok","db":"ok"}`.
 4. Point the Pages build at the API and redeploy:

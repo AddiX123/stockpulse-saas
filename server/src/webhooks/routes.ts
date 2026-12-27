@@ -24,6 +24,7 @@ function timingSafeEqualHex(a: string, b: string): boolean {
 }
 
 function verifyStripe(raw: Buffer, header: string | undefined, secret: string): void {
+  if (!secret) throw new HttpError(503, 'webhook_not_configured', 'Stripe webhook secret is not configured');
   if (!header) throw new HttpError(400, 'missing_signature', 'Missing Stripe-Signature header');
 
   const parts = new Map<string, string>();
@@ -53,6 +54,7 @@ function verifyStripe(raw: Buffer, header: string | undefined, secret: string): 
 }
 
 function verifyRazorpay(raw: Buffer, signature: string | undefined, secret: string): void {
+  if (!secret) throw new HttpError(503, 'webhook_not_configured', 'Razorpay webhook secret is not configured');
   if (!signature) {
     throw new HttpError(400, 'missing_signature', 'Missing X-Razorpay-Signature header');
   }
