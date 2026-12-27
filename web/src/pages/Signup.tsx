@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
-import { ApiError } from '../api/client';
+import { ApiError, API_SETUP_REQUIRED } from '../api/client';
 import { GoogleSignIn } from '../components/GoogleSignIn';
 import { ApiHealthBanner } from '../components/ApiHealthBanner';
+import { ApiSetup } from '../components/ApiSetup';
 
 export function Signup() {
   const { signup, user, loading } = useAuth();
@@ -18,6 +19,7 @@ export function Signup() {
   const [submitting, setSubmitting] = useState(false);
 
   if (!loading && user) return <Navigate to="/dashboard" replace />;
+  if (API_SETUP_REQUIRED) return <ApiSetup />;
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
